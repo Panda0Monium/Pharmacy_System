@@ -1,0 +1,77 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+# Create your models here.
+class Patient(models.Model):
+    # Patient name
+    name = models.CharField(max_length=255)
+
+    # Date of birth
+    date_of_birth = models.DateField()
+
+    # Address
+    address = models.TextField()
+
+    # Phone number
+    phone_number = models.CharField(max_length=15)
+
+    # Email address
+    email_address = models.EmailField()
+
+    # Insurance information
+    insurance_information = models.TextField()
+
+    def __str__(self):
+        return self.name
+
+class Prescription(models.Model):
+    STATUS_CHOICES = (
+        ('not_filled', 'Not Filled'),
+        ('filled', 'Filled'),
+        ('picked_up', 'Picked Up'),
+    )
+
+    # Foreign key to link to the Patient model
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='prescriptions')
+
+    # Medication name
+    medication = models.CharField(max_length=255)
+
+    # Medication amount
+    medication_amount = models.CharField(max_length=100)  # Adjust based on your requirements
+
+    # Status
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+
+    # Prescription number
+    prescription_number = models.CharField(max_length=50, unique=True)
+
+    def __str__(self):
+        return f"Prescription #{self.prescription_number} for {self.patient.name}"
+
+class Inventory(models.Model):
+    # Medicine name
+    medicine = models.CharField(max_length=255)
+
+    # Amount available
+    amount = models.PositiveIntegerField()  # Use PositiveIntegerField for non-negative values
+
+    # Expiration date
+    expiration_date = models.DateField()
+
+    def __str__(self):
+        return f"{self.medicine} - {self.amount} units"
+
+class UserType(models.TextChoices):
+    STAFF = 'ST', 'Staff'
+    OWNER = 'OW', 'Owner'
+
+class User(AbstractUser):
+    user_type = models.CharField(max_length=2, choices=UserType.choices)
+
+    # Optional additional fields
+    phone_number = models.CharField(max_length=15, blank=True)
+    store_name = models.CharField(max_length=255, blank=True)  # For owners
+
+    def __str__(self):
+        return self.username  # or you can customize it further
