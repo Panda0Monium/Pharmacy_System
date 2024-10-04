@@ -74,4 +74,42 @@ class User(AbstractUser):
     store_name = models.CharField(max_length=255, blank=True)  # For owners
 
     def __str__(self):
-        return self.username  # or you can customize it further
+        return self.username
+
+class OrderInformation(models.Model):
+    PRESCRIPTION_CHOICES = [
+        ('prescription', 'Prescription'),
+        ('non-prescription', 'Non-Prescription'),
+    ]
+
+    product_name = models.CharField(max_length=200)
+    product_id = models.ForeignKey(Inventory)
+    product_amount = models.DecimalField(max_digits=10, decimal_places=2)  # Amount or price
+    product_quantity = models.PositiveIntegerField()  # Quantity of the product ordered
+    prescription_type = models.CharField(max_length=15, choices=PRESCRIPTION_CHOICES)  # Prescription or Non-Prescription
+
+    def __str__(self):
+        return f"Order for {self.product_quantity} of {self.product_name} ({self.prescription_type})"
+
+    class Meta:
+        verbose_name = "Order Information"
+        verbose_name_plural = "Order Information"
+
+
+class PrescriptionActivityLog(models.Model):
+    pharmacist_name = models.CharField(max_length=100)
+    prescription_number = models.CharField(max_length=50, unique=True)
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE)  # ForeignKey to Patient
+    medication = models.ForeignKey(Inventory)
+    medication_amount = models.PositiveIntegerField() #Use positive integers as medication should never go negative
+    created_at = models.DateTimeField(auto_now_add=True)  # Timestamp for when the record is created
+    updated_at = models.DateTimeField(auto_now=True)  # Timestamp for when the record is updated
+    order_number = models.ForeignKey(OrderInformation, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.prescription_number} - {self.patient.name} - {self.date} {self.time}"
+
+    class Meta:
+        verbose_name = "Prescription Activity Log"
+        verbose_name_plural = "Prescription Activity Logs"
+        ordering = ['date', 'time']
