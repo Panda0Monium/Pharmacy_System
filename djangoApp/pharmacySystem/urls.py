@@ -16,7 +16,15 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from webApp import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('home/', views.home, name='home'),
+    path('dashboard/', views.dashboard, name='dashboard'),
+    path('create-patient/', views.create_patient, name='create_patient'),
+    path('select-patient/', views.select_patient, name='select_patient'),
+    path('select-patient/<int:patient_id>/update/', views.update_patient, name='update_patient'),
+    path('select-patient/<int:patient_id>/delete/', views.delete_patient, name='delete_patient'),
+    path('create-pharmacy-staff/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
 ]

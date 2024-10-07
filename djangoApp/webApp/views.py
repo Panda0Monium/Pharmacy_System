@@ -1,3 +1,137 @@
-from django.shortcuts import render
+from django.shortcuts import  get_object_or_404
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
+from rest_framework import status
+from webApp.models import Patient, User, UserType
+from rest_framework.permissions import IsAuthenticated
+from django.contrib.auth.hashers import make_password
 
-# Create your views here.
+
+def is_pharmacist_or_manager(user):
+    return user.user_type == UserType.OWNER or user.is_staff 
+
+
+@api_view(['GET'])
+def home(request):
+    return Response({
+        "message": "Welcome to the Pharmacy Management System. Log in to continue."
+    }, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+def dashboard(request):
+    return Response({
+        "message": "Welcome to the Pharmacy Management System Dashboard"
+    }, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])  
+def create_patient(request):
+    if request.method == 'POST':
+        data = request.data
+        patient = Patient.objects.create(
+            name=data['name'],
+            date_of_birth=data['date_of_birth'],
+            address=data['address'],
+            phone_number=data['phone_number'],
+            email_address=data['email_address'],
+            insurance_information=data['insurance_information']
+        )
+        return Response({
+            "message": "Patient account created successfully",
+            "patient": {
+                "name": patient.name,
+                "date_of_birth": patient.date_of_birth,
+                "address": patient.address,
+                "phone_number": patient.phone_number,
+                "email_address": patient.email_address,
+                "insurance_information": patient.insurance_information
+            }
+        }, status=status.HTTP_201_CREATED)
+
+
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated])
+def update_patient(request, patient_id):
+    patient = get_object_or_404(Patient, id=patient_id)
+    if request.method == 'PUT':
+        data = request.data
+        patient.name = data.get('name', patient.name)
+        patient.date_of_birth = data.get('date_of_birth', patient.date_of_birth)
+        patient.address = data.get('address', patient.address)
+        patient.phone_number = data.get('phone_number', patient.phone_number)
+        patient.email_address = data.get('email_address', patient.email_address)
+        patient.insurance_information = data.get('insurance_information', patient.insurance_information)
+        patient.save()
+
+        return Response({
+            "message": "Patient account updated successfully",
+            "patient": {
+                "name": patient.name,
+                "date_of_birth": patient.date_of_birth,
+                "address": patient.address,
+                "phone_number": patient.phone_number,
+                "email_address": patient.email_address,
+                "insurance_information": patient.insurance_information
+            }
+        }, status=status.HTTP_200_OK)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_patient(request, patient_id):
+    patient = get_object_or_404(Patient, id=patient_id)
+    if request.method == 'DELETE':
+        if not is_pharmacist_or_manager(request.user):
+            return Response({
+                "error": "Only pharmacists or pharmacy managers can delete patient accounts"
+            }, status=status.HTTP_403_FORBIDDEN)
+        
+        patient.delete()
+        return Response({
+            "message": "Patient account deleted successfully"
+        }, status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def select_patient(request, patient_id):
+    patient = get_object_or_404(Patient, id=patient_id)
+    return Response({
+        "patient": {
+            "name": patient.name,
+            "date_of_birth": patient.date_of_birth,
+            "address": patient.address,
+            "phone_number": patient.phone_number,
+            "email_address": patient.email_address,
+            "insurance_information": patient.insurance_information
+        }
+    }, status=status.HTTP_200_OK)
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def create_pharmacy_staff(request):
+    if request.method == 'POST':
+        data = request.data
+        if request.user.user_type != UserType.OWNER:
+            return Response({
+                "error": "Only the pharmacy manager can create pharmacy staff accounts"
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        staff_user = User.objects.create(
+            username=data['username'],
+            password=make_password(data['password']),
+            user_type=UserType.STAFF,
+            phone_number=data.get('phone_number', ''),
+            store_name=data.get('store_name', '')  
+        )
+        return Response({
+            "message": "Pharmacy staff account created successfully",
+            "staff": {
+                "username": staff_user.username,
+                "user_type": staff_user.user_type,
+                "phone_number": staff_user.phone_number,
+                "store_name": staff_user.store_name
+            }
+        }, status=status.HTTP_201_CREATED)
