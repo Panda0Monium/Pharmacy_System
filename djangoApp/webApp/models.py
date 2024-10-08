@@ -83,10 +83,10 @@ class OrderInformation(models.Model):
     ]
 
     product_name = models.CharField(max_length=200)
-    product_id = models.ForeignKey(Inventory)
+    product_id = models.ForeignKey(Inventory,models.CASCADE)
     product_amount = models.DecimalField(max_digits=10, decimal_places=2)  # Amount or price
     product_quantity = models.PositiveIntegerField()  # Quantity of the product ordered
-    prescription_type = models.CharField(max_length=15, choices=PRESCRIPTION_CHOICES)  # Prescription or Non-Prescription
+    prescription_type = models.CharField(max_length=60, choices=PRESCRIPTION_CHOICES)  # Prescription or Non-Prescription
 
     def __str__(self):
         return f"Order for {self.product_quantity} of {self.product_name} ({self.prescription_type})"
@@ -100,7 +100,7 @@ class PrescriptionActivityLog(models.Model):
     pharmacist_name = models.CharField(max_length=100)
     prescription_number = models.CharField(max_length=50, unique=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE)  # ForeignKey to Patient
-    medication = models.ForeignKey(Inventory)
+    medication = models.ForeignKey(Inventory,models.CASCADE)
     medication_amount = models.PositiveIntegerField() #Use positive integers as medication should never go negative
     created_at = models.DateTimeField(auto_now_add=True)  # Timestamp for when the record is created
     updated_at = models.DateTimeField(auto_now=True)  # Timestamp for when the record is updated
@@ -112,4 +112,4 @@ class PrescriptionActivityLog(models.Model):
     class Meta:
         verbose_name = "Prescription Activity Log"
         verbose_name_plural = "Prescription Activity Logs"
-        ordering = ['date', 'time']
+        ordering = ['created_at']
