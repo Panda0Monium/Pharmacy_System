@@ -15,10 +15,12 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 from webApp import views
 
 urlpatterns = [
+    path('',  views.home, name='home'),
+    path('api/test/',  views.test_api, name='test_api'),
     path('admin/', admin.site.urls),
     path('home/', views.home, name='home'),
     path('dashboard/', views.dashboard, name='dashboard'),
@@ -27,4 +29,5 @@ urlpatterns = [
     path('select-patient/<int:patient_id>/update/', views.update_patient, name='update_patient'),
     path('select-patient/<int:patient_id>/delete/', views.delete_patient, name='delete_patient'),
     path('create-pharmacy-staff/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
+    path("", include("django_nextjs.urls")),
 ]
