@@ -5,11 +5,15 @@ from rest_framework import status
 from webApp.models import Patient, User, UserType
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import make_password
+from django.http import JsonResponse
 
 
 def is_pharmacist_or_manager(user):
     return user.user_type == UserType.OWNER or user.is_staff 
 
+
+def test_api(request):
+    return JsonResponse({'message': 'Django and Next.js are connected!'})
 
 @api_view(['GET'])
 def home(request):
