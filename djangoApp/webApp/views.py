@@ -2,7 +2,7 @@ from django.shortcuts import  get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
-from webApp.models import Patient, User, UserType
+from webApp.models import Patient, User, UserType, Prescription
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
@@ -139,3 +139,29 @@ def create_pharmacy_staff(request):
                 "store_name": staff_user.store_name
             }
         }, status=status.HTTP_201_CREATED)
+    
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def prescription_info(request):
+    if request.method == 'POST':
+        try:
+            data = request.data
+            if request.user.user_type != UserType.STAFF:
+                return Response({
+                    "error": "Only the pharmacy manager can create pharmacy staff accounts"
+                }, status=status.HTTP_403_FORBIDDEN)
+            
+            patientID = data['patient']
+            prescriptions = Prescription.objects.filter(patient=patientID)
+            
+            return Response({
+                        "prescriptions": prescriptions
+                    }, status=status.HTTP_200_OK)
+        except Prescription.DoesNotExist:
+                    return Response({
+                        "error": "PRESCRIPTION_NOT_FOUND"
+                    }, status=status.HTTP_404_NOT_FOUND)
+
+
+
+

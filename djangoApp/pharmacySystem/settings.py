@@ -47,9 +47,14 @@ INSTALLED_APPS = [
     'corsheaders',
     #Next.js
     'django_nextjs',
+    #Axes
+    'axes',
 ]
 
 MIDDLEWARE = [
+    #Axes
+    'axes.middleware.AxesMiddleware', # this needs to be first
+    #Django
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -111,6 +116,18 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Log in validation
+
+AUTHENTICATION_BACKENDS = [
+   'axes.backends.AxesBackend', # Axes must be first
+   'django.contrib.auth.backends.ModelBackend',
+]
+
+AXES_FAILURE_LIMIT = 5 # Number of failed login attempts before a user is locked out
+AXES_COOLOFF_TIME = None # Set to None to require admin unlocking
+AXES_USE_COOLOFF = False
+AXES_RESET_ON_SUCCESS = True  # Failed attempts are reset after a successful login
+AXES_ENABLED = True
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
@@ -122,7 +139,6 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 
 USE_TZ = True
-
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
