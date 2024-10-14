@@ -75,7 +75,7 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.username
-
+    
 class OrderInformation(models.Model):
     PRESCRIPTION_CHOICES = [
         ('prescription', 'Prescription'),

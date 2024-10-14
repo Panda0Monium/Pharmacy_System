@@ -6,7 +6,9 @@ from webApp.models import Patient, User, UserType, Prescription
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
-
+from axes.models import AccessAttempt, AccessLog
+from axes.handlers.proxy import AxesProxyHandler
+from django.views.decorators.http import require_POST
 
 def is_pharmacist_or_manager(user):
     return user.user_type == UserType.OWNER or user.is_staff 
@@ -142,16 +144,9 @@ def create_pharmacy_staff(request):
     
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-def prescription_info(request):
+def prescription_info(request, patientID):
     if request.method == 'POST':
         try:
-            data = request.data
-            if request.user.user_type != UserType.STAFF:
-                return Response({
-                    "error": "Only the pharmacy manager can create pharmacy staff accounts"
-                }, status=status.HTTP_403_FORBIDDEN)
-            
-            patientID = data['patient']
             prescriptions = Prescription.objects.filter(patient=patientID)
             
             return Response({
@@ -162,6 +157,13 @@ def prescription_info(request):
                         "error": "PRESCRIPTION_NOT_FOUND"
                     }, status=status.HTTP_404_NOT_FOUND)
 
-
-
-
+@api_view(['POST'])
+# @permission_classes([IsAuthenticated])
+def unlock_account(request, user):
+    if request.method == 'POST':
+        
+        try:
+            AxesProxyHandler.reset_attempts(username=user)
+            return JsonResponse({"message": f"Login attempts for {user} have been reset."}, status=200)
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=500)

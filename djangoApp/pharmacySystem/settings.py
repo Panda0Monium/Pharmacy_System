@@ -123,11 +123,15 @@ AUTHENTICATION_BACKENDS = [
    'django.contrib.auth.backends.ModelBackend',
 ]
 
+AXES_ENABLED = True
 AXES_FAILURE_LIMIT = 5 # Number of failed login attempts before a user is locked out
 AXES_COOLOFF_TIME = None # Set to None to require admin unlocking
+AXES_ENABLE_ADMIN = True
+AXES_LOCKOUT_PARAMETERS = ["username"]
+AXES_LOCK_OUT_BY_IP = False # Do not track failures by IP address
 AXES_USE_COOLOFF = False
 AXES_RESET_ON_SUCCESS = True  # Failed attempts are reset after a successful login
-AXES_ENABLED = True
+AXES_ENABLE_ACCESS_FAILURE_LOG = True
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
