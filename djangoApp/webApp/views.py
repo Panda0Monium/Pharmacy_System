@@ -2,11 +2,13 @@ from django.shortcuts import  get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
-from webApp.models import Patient, User, UserType
+from webApp.models import Patient, User, UserType, Prescription
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
-
+from axes.models import AccessAttempt, AccessLog
+from axes.handlers.proxy import AxesProxyHandler
+from django.views.decorators.http import require_POST
 
 def is_pharmacist_or_manager(user):
     return user.user_type == UserType.OWNER or user.is_staff 
@@ -139,3 +141,29 @@ def create_pharmacy_staff(request):
                 "store_name": staff_user.store_name
             }
         }, status=status.HTTP_201_CREATED)
+    
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def prescription_info(request, patientID):
+    if request.method == 'POST':
+        try:
+            prescriptions = Prescription.objects.filter(patient=patientID)
+            
+            return Response({
+                        "prescriptions": prescriptions
+                    }, status=status.HTTP_200_OK)
+        except Prescription.DoesNotExist:
+                    return Response({
+                        "error": "PRESCRIPTION_NOT_FOUND"
+                    }, status=status.HTTP_404_NOT_FOUND)
+
+@api_view(['POST'])
+# @permission_classes([IsAuthenticated])
+def unlock_account(request, user):
+    if request.method == 'POST':
+        
+        try:
+            AxesProxyHandler.reset_attempts(username=user)
+            return JsonResponse({"message": f"Login attempts for {user} have been reset."}, status=200)
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=500)

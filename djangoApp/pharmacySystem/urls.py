@@ -29,5 +29,7 @@ urlpatterns = [
     path('select-patient/<int:patient_id>/update/', views.update_patient, name='update_patient'),
     path('select-patient/<int:patient_id>/delete/', views.delete_patient, name='delete_patient'),
     path('create-pharmacy-staff/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
+    path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
+    path('unlock_account/<str:user>/',views.unlock_account, name='unlock_account'),
     path("", include("django_nextjs.urls")),
 ]
