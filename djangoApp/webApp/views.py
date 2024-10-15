@@ -1,7 +1,12 @@
-from django.shortcuts import  get_object_or_404
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, render, redirect
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
+
+from webApp.forms import UserRegisterForm
+from webApp.models import Patient, User, UserType
 from webApp.models import Patient, User, UserType, Prescription
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import make_password
@@ -10,18 +15,47 @@ from axes.models import AccessAttempt, AccessLog
 from axes.handlers.proxy import AxesProxyHandler
 from django.views.decorators.http import require_POST
 
+
 def is_pharmacist_or_manager(user):
-    return user.user_type == UserType.OWNER or user.is_staff 
+    return user.user_type == UserType.OWNER or user.is_staff
 
 
 def test_api(request):
     return JsonResponse({'message': 'Django and Next.js are connected!'})
 
+
 @api_view(['GET'])
 def home(request):
-    return Response({
-        "message": "Welcome to the Pharmacy Management System. Log in to continue."
-    }, status=status.HTTP_200_OK)
+    return render(request, 'webApp/home.html')
+
+
+def about(request):
+    return render(request, 'webApp/about.html')
+
+
+def profile(request):
+    return render(request, 'users/profile.html')
+
+
+@login_required
+def register(request):
+    if request.method == 'POST':
+        form = UserRegisterForm(request.POST)
+        if form.is_valid():
+            form.save()
+            username = form.cleaned_data.get('username')
+            messages.success(request, f'Account created for {username}!')
+            return redirect('login')
+    else:
+        form = UserRegisterForm()
+    return render(request, 'users/registration.html', {'form': form})
+
+
+# @api_view(['GET'])
+# def home(request):
+#     return Response({
+#         "message": "Welcome to the Pharmacy Management System. Log in to continue."
+#     }, status=status.HTTP_200_OK)
 
 
 @api_view(['GET'])
@@ -32,7 +66,7 @@ def dashboard(request):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])  
+@permission_classes([IsAuthenticated])
 def create_patient(request):
     if request.method == 'POST':
         data = request.data
@@ -93,7 +127,7 @@ def delete_patient(request, patient_id):
             return Response({
                 "error": "Only pharmacists or pharmacy managers can delete patient accounts"
             }, status=status.HTTP_403_FORBIDDEN)
-        
+
         patient.delete()
         return Response({
             "message": "Patient account deleted successfully"
@@ -115,6 +149,7 @@ def select_patient(request, patient_id):
         }
     }, status=status.HTTP_200_OK)
 
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_pharmacy_staff(request):
@@ -130,7 +165,7 @@ def create_pharmacy_staff(request):
             password=make_password(data['password']),
             user_type=UserType.STAFF,
             phone_number=data.get('phone_number', ''),
-            store_name=data.get('store_name', '')  
+            store_name=data.get('store_name', '')
         )
         return Response({
             "message": "Pharmacy staff account created successfully",
@@ -141,27 +176,29 @@ def create_pharmacy_staff(request):
                 "store_name": staff_user.store_name
             }
         }, status=status.HTTP_201_CREATED)
-    
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def prescription_info(request, patientID):
     if request.method == 'POST':
         try:
             prescriptions = Prescription.objects.filter(patient=patientID)
-            
+
             return Response({
-                        "prescriptions": prescriptions
-                    }, status=status.HTTP_200_OK)
+                "prescriptions": prescriptions
+            }, status=status.HTTP_200_OK)
         except Prescription.DoesNotExist:
-                    return Response({
-                        "error": "PRESCRIPTION_NOT_FOUND"
-                    }, status=status.HTTP_404_NOT_FOUND)
+            return Response({
+                "error": "PRESCRIPTION_NOT_FOUND"
+            }, status=status.HTTP_404_NOT_FOUND)
+
 
 @api_view(['POST'])
 # @permission_classes([IsAuthenticated])
 def unlock_account(request, user):
     if request.method == 'POST':
-        
+
         try:
             AxesProxyHandler.reset_attempts(username=user)
             return JsonResponse({"message": f"Login attempts for {user} have been reset."}, status=200)
