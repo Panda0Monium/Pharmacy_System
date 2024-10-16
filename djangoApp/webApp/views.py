@@ -4,17 +4,13 @@ from django.shortcuts import get_object_or_404, render, redirect
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
-
 from webApp.forms import UserRegisterForm
-from webApp.models import Patient, User, UserType
-from webApp.models import Patient, User, UserType, Prescription
+from webApp.models import Patient, User, UserType, Prescription, Inventory
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
-from axes.models import AccessAttempt, AccessLog
 from axes.handlers.proxy import AxesProxyHandler
-from django.views.decorators.http import require_POST
-
+from datetime import date
 
 def is_pharmacist_or_manager(user):
     return user.user_type == UserType.OWNER or user.is_staff
@@ -26,7 +22,13 @@ def test_api(request):
 
 @api_view(['GET'])
 def home(request):
-    return render(request, 'webApp/home.html')
+    expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
+
+    context = {
+        'expired_medications': expired_medications
+    }
+    
+    return render(request, 'webApp/home.html', context)
 
 
 def about(request):
@@ -49,14 +51,6 @@ def register(request):
     else:
         form = UserRegisterForm()
     return render(request, 'users/registration.html', {'form': form})
-
-
-# @api_view(['GET'])
-# def home(request):
-#     return Response({
-#         "message": "Welcome to the Pharmacy Management System. Log in to continue."
-#     }, status=status.HTTP_200_OK)
-
 
 @api_view(['GET'])
 def dashboard(request):
