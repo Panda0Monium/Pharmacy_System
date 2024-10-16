@@ -65,6 +65,7 @@ def dashboard(request):
     }, status=status.HTTP_200_OK)
 
 
+@login_required
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_patient(request):
@@ -91,6 +92,7 @@ def create_patient(request):
         }, status=status.HTTP_201_CREATED)
 
 
+@login_required
 @api_view(['PUT'])
 @permission_classes([IsAuthenticated])
 def update_patient(request, patient_id):
@@ -118,6 +120,7 @@ def update_patient(request, patient_id):
         }, status=status.HTTP_200_OK)
 
 
+@login_required
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
 def delete_patient(request, patient_id):
@@ -134,6 +137,7 @@ def delete_patient(request, patient_id):
         }, status=status.HTTP_204_NO_CONTENT)
 
 
+@login_required
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def select_patient(request, patient_id):
@@ -178,6 +182,7 @@ def create_pharmacy_staff(request):
         }, status=status.HTTP_201_CREATED)
 
 
+@login_required
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def prescription_info(request, patientID):
@@ -194,6 +199,7 @@ def prescription_info(request, patientID):
             }, status=status.HTTP_404_NOT_FOUND)
 
 
+@login_required
 @api_view(['POST'])
 # @permission_classes([IsAuthenticated])
 def unlock_account(request, user):
