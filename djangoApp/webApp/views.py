@@ -194,9 +194,9 @@ def prescription_info(request, patientID):
             }, status=status.HTTP_404_NOT_FOUND)
 
 
-@api_view(['POST'])
+@api_view(['POST','GET'])
 # @permission_classes([IsAuthenticated])
-def unlock_account(request, user):
+def unlock_account(request, user=None):
     if request.method == 'POST':
 
         try:
@@ -204,3 +204,5 @@ def unlock_account(request, user):
             return JsonResponse({"message": f"Login attempts for {user} have been reset."}, status=200)
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=500)
+    else:
+        return render(request, 'users/unlock.html')    
