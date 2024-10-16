@@ -24,7 +24,7 @@ def is_pharmacy_staff(user):
 
 
 def is_pharmacist_or_manager(user):
-    return user.user_type == UserType.OWNER or user.is_staff 
+    return user.user_type == UserType.OWNER or user.is_staff
 
 
 def test_api(request):

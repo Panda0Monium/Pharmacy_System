@@ -47,9 +47,17 @@ INSTALLED_APPS = [
     'corsheaders',
     #Next.js
     'django_nextjs',
+    #Crispy
+    'crispy_forms',
+    'crispy_bootstrap4',
+    #Axes
+    'axes',
 ]
 
 MIDDLEWARE = [
+    #Axes
+    'axes.middleware.AxesMiddleware', # this needs to be first
+    #Django
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -111,6 +119,22 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Log in validation
+
+AUTHENTICATION_BACKENDS = [
+   'axes.backends.AxesBackend', # Axes must be first
+   'django.contrib.auth.backends.ModelBackend',
+]
+
+AXES_ENABLED = True
+AXES_FAILURE_LIMIT = 5 # Number of failed login attempts before a user is locked out
+AXES_COOLOFF_TIME = None # Set to None to require admin unlocking
+AXES_ENABLE_ADMIN = True
+AXES_LOCKOUT_PARAMETERS = ["username"]
+AXES_LOCK_OUT_BY_IP = False # Do not track failures by IP address
+AXES_USE_COOLOFF = False
+AXES_RESET_ON_SUCCESS = True  # Failed attempts are reset after a successful login
+AXES_ENABLE_ACCESS_FAILURE_LOG = True
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
@@ -133,3 +157,6 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+CRISPY_TEMPLATE_PACK = 'bootstrap4'
+LOGIN_REDIRECT_URL = 'home'
+LOGIN_URL = 'login'

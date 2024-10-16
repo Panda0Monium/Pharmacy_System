@@ -15,6 +15,7 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
 from django.urls import path, include
 from webApp import views
 
@@ -22,13 +23,20 @@ urlpatterns = [
     path('',  views.home, name='home'),
     path('api/test/',  views.test_api, name='test_api'),
     path('admin/', admin.site.urls),
+    path('register/', views.register, name='register'),
+    path('login/', auth_views.LoginView.as_view(template_name='users/login.html'), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(template_name='users/logout.html'), name='logout'),
     path('home/', views.home, name='home'),
+    path('about/', views.about, name='about'),
+    path('profile/', views.profile, name='profile'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('create-patient/', views.create_patient, name='create_patient'),
     path('select-patient/', views.select_patient, name='select_patient'),
     path('select-patient/<int:patient_id>/update/', views.update_patient, name='update_patient'),
     path('select-patient/<int:patient_id>/delete/', views.delete_patient, name='delete_patient'),
     path('create-pharmacy-staff/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
+    path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
+    path('unlock_account/<str:user>/',views.unlock_account, name='unlock_account'),
     path("", include("django_nextjs.urls")),
     path('enter-new-prescription/', views.enter_new_prescription, name='enter_new_prescription'),
     path('prescription/<int:prescription_id>/update-status/', views.update_prescription_status, name='update_prescription_status'),
