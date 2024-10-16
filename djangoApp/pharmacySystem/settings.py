@@ -47,6 +47,9 @@ INSTALLED_APPS = [
     'corsheaders',
     #Next.js
     'django_nextjs',
+    #Crispy
+    'crispy_forms',
+    'crispy_bootstrap4',
     #Axes
     'axes',
 ]
@@ -144,6 +147,7 @@ USE_I18N = True
 
 USE_TZ = True
 
+
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
@@ -153,3 +157,6 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+CRISPY_TEMPLATE_PACK = 'bootstrap4'
+LOGIN_REDIRECT_URL = 'home'
+LOGIN_URL = 'login'

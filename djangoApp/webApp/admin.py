@@ -1,13 +1,6 @@
 from django.contrib import admin
+from webApp.models import User
 from django.contrib.auth.admin import UserAdmin
-from axes.models import AccessAttempt, AccessLog, AccessFailureLog
-from .models import User
-
-class CustomUserAdmin(UserAdmin):
-    # Customize your admin interface here if needed
-    pass
-
-#admin.site.register(User, CustomUserAdmin)
 
 class UserAdmin(admin.ModelAdmin):
     # List the fields you want to display in the admin
