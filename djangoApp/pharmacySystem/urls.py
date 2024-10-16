@@ -37,5 +37,9 @@ urlpatterns = [
     path('create-pharmacy-staff/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
     path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
     path('unlock_account/',views.unlock_account, name='unlock_account'),
-    path("", include("django_nextjs.urls")),
+    # path("", include("django_nextjs.urls")),
+    path('enter-new-prescription/', views.enter_new_prescription, name='enter_new_prescription'),
+    path('prescription/<int:prescription_id>/update-status/', views.update_prescription_status, name='update_prescription_status'),
+    path('prescription-activity-log/', views.prescription_activity_log, name='prescription_activity_log'),
+    path('check-inventory/', views.check_inventory, name='check_inventory'),
 ]

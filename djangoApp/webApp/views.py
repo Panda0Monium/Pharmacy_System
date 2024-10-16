@@ -1,14 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 
 from webApp.forms import UserRegisterForm
-from webApp.models import Patient, User, UserType
-from webApp.models import Patient, User, UserType, Prescription
-from rest_framework.permissions import IsAuthenticated
+from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
 from axes.models import AccessAttempt, AccessLog
@@ -20,8 +18,8 @@ def is_pharmacist_or_manager(user):
     return user.user_type == UserType.OWNER or user.is_staff
 
 
-def test_api(request):
-    return JsonResponse({'message': 'Django and Next.js are connected!'})
+# def test_api(request):
+#    return JsonResponse({'message': 'Django and Next.js are connected!'})
 
 
 @api_view(['GET'])
@@ -66,7 +64,6 @@ def dashboard(request):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def create_patient(request):
     if request.method == 'POST':
         data = request.data
@@ -92,7 +89,6 @@ def create_patient(request):
 
 
 @api_view(['PUT'])
-@permission_classes([IsAuthenticated])
 def update_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     if request.method == 'PUT':
@@ -119,7 +115,6 @@ def update_patient(request, patient_id):
 
 
 @api_view(['DELETE'])
-@permission_classes([IsAuthenticated])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     if request.method == 'DELETE':
@@ -135,7 +130,6 @@ def delete_patient(request, patient_id):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
 def select_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     return Response({
@@ -151,7 +145,6 @@ def select_patient(request, patient_id):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def create_pharmacy_staff(request):
     if request.method == 'POST':
         data = request.data
@@ -179,7 +172,6 @@ def create_pharmacy_staff(request):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def prescription_info(request, patientID):
     if request.method == 'POST':
         try:
@@ -195,7 +187,6 @@ def prescription_info(request, patientID):
 
 
 @api_view(['POST','GET'])
-# @permission_classes([IsAuthenticated])
 def unlock_account(request, user=None):
     if request.method == 'POST':
 
@@ -206,3 +197,114 @@ def unlock_account(request, user=None):
             return JsonResponse({"error": str(e)}, status=500)
     else:
         return render(request, 'users/unlock.html')    
+
+@api_view(['POST'])
+def enter_new_prescription(request):
+    if not is_pharmacist_or_manager(request.user):
+        return Response({
+            "error": "Only pharmacy personnel can enter new prescriptions."
+        }, status=status.HTTP_403_FORBIDDEN)
+
+    data = request.data
+    patient = get_object_or_404(Patient, id=data['patient_id'])
+
+    prescription = Prescription.objects.create(
+        patient = patient,
+        medication = data['medication'],
+        medication_amount = data['medication_amount'],
+        status = 'not_filled',
+        prescription_number=data['prescription_number']
+    )
+
+    return Response({
+        "message": "Prescription entered successfully",
+        "prescription": {
+            "patient": patient.name,
+            "medication": prescription.medication,
+            "medication_amount": prescription.medication_amount,
+            "status": prescription.status,
+            "prescription_number": prescription.prescription_number
+        }
+    }, status=status.HTTP_201_CREATED)
+
+
+@api_view(['PUT'])
+def update_prescription_status(request, prescription_id):
+    prescription = get_object_or_404(Prescription, id=prescription_id)
+    
+    if not is_pharmacist_or_manager(request.user):
+        return Response({
+            "error": "Only pharmacists can update prescription status."
+        }, status=status.HTTP_403_FORBIDDEN)
+    
+    data = request.data
+    new_status = data.get('status', prescription.status)
+
+    if new_status == 'filled' and prescription.status == 'not_filled':
+        inventory = get_object_or_404(Inventory, medicine=prescription.medication)
+        if inventory.amount < int(prescription.medication_amount):
+            return Response({
+                "error": "Insufficient inventory to fill this prescription."
+            }, status=status.HTTP_400_BAD_REQUEST)
+        inventory.amount -= int(prescription.medication_amount)
+        inventory.save()
+
+        PrescriptionActivityLog.objects.create(
+            pharmacist_name = request.user.username,
+            prescription_number = prescription.prescription_number,
+            patient = prescription.patient,
+            medication = inventory,
+            medication_amount = int(prescription.medication_amount),
+            order_number = OrderInformation.objects.create(
+                product_name = prescription.medication,
+                product_id = inventory,
+                product_amount = 0,  # Placeholder; adjust based on logic
+                product_quantity = int(prescription.medication_amount),
+                prescription_type = 'prescription'
+            )
+        )
+
+    prescription.status = new_status
+    prescription.save()
+
+    return Response({
+        "message": "Prescription status updated successfully",
+        "prescription": {
+            "status": prescription.status,
+            "medication": prescription.medication,
+            "patient": prescription.patient.name
+        }
+    }, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+def prescription_activity_log(request):
+    logs = PrescriptionActivityLog.objects.all().order_by('-created_at')
+    log_data = [{
+        "pharmacist_name": log.pharmacist_name,
+        "prescription_number": log.prescription_number,
+        "patient": log.patient.name,
+        "medication": log.medication.medicine,
+        "medication_amount": log.medication_amount,
+        "created_at": log.created_at,
+        "order_number": log.order_number.id
+    } for log in logs]
+
+    return Response({"logs": log_data}, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+def check_inventory(request):
+    if not is_pharmacist_or_manager(request.user):
+        return Response({
+            "error": "Only pharmacists can check inventory."
+        }, status=status.HTTP_403_FORBIDDEN)
+
+    inventory_items = Inventory.objects.all()
+    inventory_data = [{
+        "medicine": item.medicine,
+        "amount": item.amount,
+        "expiration_date": item.expiration_date
+    } for item in inventory_items]
+
+    return Response({"inventory": inventory_data}, status=status.HTTP_200_OK)
