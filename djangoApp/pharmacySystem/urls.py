@@ -21,7 +21,7 @@ from webApp import views
 
 urlpatterns = [
     path('',  views.home, name='home'),
-    path('api/test/',  views.test_api, name='test_api'),
+    # path('api/test/',  views.test_api, name='test_api'),
     path('admin/', admin.site.urls),
     path('register/', views.register, name='register'),
     path('login/', auth_views.LoginView.as_view(template_name='users/login.html'), name='login'),
@@ -38,8 +38,8 @@ urlpatterns = [
     path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
     path('unlock_account/',views.unlock_account, name='unlock_account'),
     # path("", include("django_nextjs.urls")),
-    path('enter-new-prescription/', views.enter_new_prescription, name='enter_new_prescription'),
-    path('prescription/<int:prescription_id>/update-status/', views.update_prescription_status, name='update_prescription_status'),
+    path('inventory/new/', views.add_inventory_item, name='enter_prescription'), 
+    path('inventory/update/<int:inventory_id>/', views.update_inventory, name='update_inventory'), 
     path('prescription-activity-log/', views.prescription_activity_log, name='prescription_activity_log'),
     path('check-inventory/', views.check_inventory, name='check_inventory'),
 ]
