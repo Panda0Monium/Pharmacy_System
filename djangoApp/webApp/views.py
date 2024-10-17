@@ -1,23 +1,18 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from webApp.forms import UserRegisterForm
-from webApp.models import Patient, User, UserType, Prescription, Inventory
-from rest_framework.permissions import IsAuthenticated
+from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
 from datetime import date
 
-def is_pharmacist_or_manager(user):
-    return user.user_type == UserType.OWNER or user.is_staff
-
-
-def test_api(request):
-    return JsonResponse({'message': 'Django and Next.js are connected!'})
+# def test_api(request):
+#    return JsonResponse({'message': 'Django and Next.js are connected!'})
 
 
 @api_view(['GET'])
@@ -60,7 +55,6 @@ def dashboard(request):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def create_patient(request):
     if request.method == 'POST':
         data = request.data
@@ -86,7 +80,6 @@ def create_patient(request):
 
 
 @api_view(['PUT'])
-@permission_classes([IsAuthenticated])
 def update_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     if request.method == 'PUT':
@@ -113,15 +106,9 @@ def update_patient(request, patient_id):
 
 
 @api_view(['DELETE'])
-@permission_classes([IsAuthenticated])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     if request.method == 'DELETE':
-        if not is_pharmacist_or_manager(request.user):
-            return Response({
-                "error": "Only pharmacists or pharmacy managers can delete patient accounts"
-            }, status=status.HTTP_403_FORBIDDEN)
-
         patient.delete()
         return Response({
             "message": "Patient account deleted successfully"
@@ -129,7 +116,6 @@ def delete_patient(request, patient_id):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
 def select_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     return Response({
@@ -145,7 +131,6 @@ def select_patient(request, patient_id):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def create_pharmacy_staff(request):
     if request.method == 'POST':
         data = request.data
@@ -173,7 +158,6 @@ def create_pharmacy_staff(request):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def prescription_info(request, patientID):
     if request.method == 'POST':
         try:
@@ -189,7 +173,6 @@ def prescription_info(request, patientID):
 
 
 @api_view(['POST','GET'])
-# @permission_classes([IsAuthenticated])
 def unlock_account(request, user=None):
     if request.method == 'POST':
 
@@ -200,3 +183,85 @@ def unlock_account(request, user=None):
             return JsonResponse({"error": str(e)}, status=500)
     else:
         return render(request, 'users/unlock.html')    
+
+
+@api_view(['POST'])
+def add_inventory_item(request):
+    print("Received data:", request.data)  # Log the incoming request data
+
+    medicine = request.data.get("medicine")
+    amount = request.data.get("amount")
+    expiration_date = request.data.get("expiration_date")
+
+    # Log the extracted fields for further debugging
+    print(f"Extracted medicine: '{medicine}', amount: '{amount}', expiration_date: '{expiration_date}'")
+
+    if not medicine:
+        return Response({"error": "The 'medicine' field is required."}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if amount is None:  
+        return Response({"error": "The 'amount' field is required."}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if expiration_date is None: 
+        return Response({"error": "The 'expiration_date' field is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        new_item = Inventory.objects.create(
+            medicine=medicine,
+            amount=amount,
+            expiration_date=expiration_date
+        )
+        
+        return Response({
+            "medicine": new_item.medicine,
+            "amount": new_item.amount,
+            "expiration_date": new_item.expiration_date
+        }, status=status.HTTP_201_CREATED)
+    
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+
+def update_inventory(request, inventory_id):
+    inventory_item = get_object_or_404(Inventory, id=inventory_id)
+    if request.method == 'POST':
+        data = request.POST  
+        try:
+            inventory_item.medicine = data['medicine']
+            inventory_item.amount = data['amount']
+            inventory_item.expiration_date = data['expiration_date']
+            inventory_item.save()
+            return JsonResponse({'message': 'Inventory updated successfully!'}, status=200)
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=400)
+
+    return JsonResponse({'error': 'Invalid request method'}, status=405)
+
+
+@api_view(['GET'])
+def prescription_activity_log(request):
+    logs = PrescriptionActivityLog.objects.all().order_by('-created_at')
+    log_data = [{
+        "pharmacist_name": log.pharmacist_name,
+        "prescription_number": log.prescription_number,
+        "patient": log.patient.name,
+        "medication": log.medication.medicine,
+        "medication_amount": log.medication_amount,
+        "created_at": log.created_at,
+        "order_number": log.order_number.id
+    } for log in logs]
+
+    return Response({"logs": log_data}, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+def check_inventory(request):
+    
+    inventory_items = Inventory.objects.all()
+    inventory_data = [{
+        "medicine": item.medicine,
+        "amount": item.amount,
+        "expiration_date": item.expiration_date
+    } for item in inventory_items]
+
+    return Response({"inventory": inventory_data}, status=status.HTTP_200_OK)
