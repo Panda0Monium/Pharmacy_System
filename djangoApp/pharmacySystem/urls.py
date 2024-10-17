@@ -38,8 +38,8 @@ urlpatterns = [
     path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
     path('unlock_account/',views.unlock_account, name='unlock_account'),
     # path("", include("django_nextjs.urls")),
-    path('inventory/new/', views.add_inventory_item, name='enter_prescription'), 
-    path('inventory/update/<int:inventory_id>/', views.update_inventory, name='update_inventory'), 
+    path('inventory/add/', views.add_inventory_item, name='add_inventory_item'),
+    path('inventory/update/<int:item_id>/', views.update_inventory_item, name='update_inventory_item'),
     path('prescription-activity-log/', views.prescription_activity_log, name='prescription_activity_log'),
     path('check-inventory/', views.check_inventory, name='check_inventory'),
 ]

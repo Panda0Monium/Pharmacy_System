@@ -47,6 +47,7 @@ def register(request):
         form = UserRegisterForm()
     return render(request, 'users/registration.html', {'form': form})
 
+
 @api_view(['GET'])
 def dashboard(request):
     return Response({
@@ -58,25 +59,31 @@ def dashboard(request):
 def create_patient(request):
     if request.method == 'POST':
         data = request.data
-        patient = Patient.objects.create(
-            name=data['name'],
-            date_of_birth=data['date_of_birth'],
-            address=data['address'],
-            phone_number=data['phone_number'],
-            email_address=data['email_address'],
-            insurance_information=data['insurance_information']
-        )
-        return Response({
-            "message": "Patient account created successfully",
-            "patient": {
-                "name": patient.name,
-                "date_of_birth": patient.date_of_birth,
-                "address": patient.address,
-                "phone_number": patient.phone_number,
-                "email_address": patient.email_address,
-                "insurance_information": patient.insurance_information
-            }
-        }, status=status.HTTP_201_CREATED)
+        try:
+            patient = Patient.objects.create(
+                name=data['name'],
+                date_of_birth=data['date_of_birth'],
+                address=data['address'],
+                phone_number=data['phone_number'],
+                email_address=data['email_address'],
+                insurance_information=data['insurance_information']
+            )
+
+            return Response({
+                "message": "Patient account created successfully",
+                "patient": {
+                    "name": patient.name,
+                    "date_of_birth": patient.date_of_birth,
+                    "address": patient.address,
+                    "phone_number": patient.phone_number,
+                    "email_address": patient.email_address,
+                    "insurance_information": patient.insurance_information
+                }
+            }, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            return Response({
+                "error": str(e)
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(['PUT'])
@@ -187,55 +194,44 @@ def unlock_account(request, user=None):
 
 @api_view(['POST'])
 def add_inventory_item(request):
-    print("Received data:", request.data)  # Log the incoming request data
-
-    medicine = request.data.get("medicine")
-    amount = request.data.get("amount")
-    expiration_date = request.data.get("expiration_date")
-
-    # Log the extracted fields for further debugging
-    print(f"Extracted medicine: '{medicine}', amount: '{amount}', expiration_date: '{expiration_date}'")
-
-    if not medicine:
-        return Response({"error": "The 'medicine' field is required."}, status=status.HTTP_400_BAD_REQUEST)
-    
-    if amount is None:  
-        return Response({"error": "The 'amount' field is required."}, status=status.HTTP_400_BAD_REQUEST)
-    
-    if expiration_date is None: 
-        return Response({"error": "The 'expiration_date' field is required."}, status=status.HTTP_400_BAD_REQUEST)
-
     try:
-        new_item = Inventory.objects.create(
+        data = request.data
+        medicine = data.get('medicine')
+        amount = data.get('amount')
+        expiration_date = data.get('expiration_date')
+        
+        inventory_item = Inventory.objects.create(
             medicine=medicine,
             amount=amount,
             expiration_date=expiration_date
         )
         
         return Response({
-            "medicine": new_item.medicine,
-            "amount": new_item.amount,
-            "expiration_date": new_item.expiration_date
+            'message': 'Inventory item added successfully!',
+            'inventory_item_id': inventory_item.id
         }, status=status.HTTP_201_CREATED)
     
     except Exception as e:
-        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['PUT'])
+def update_inventory_item(request, item_id):
+    try:
+        inventory_item = get_object_or_404(Inventory, id=item_id)
+        data = request.data
+        inventory_item.medicine = data.get('medicine', inventory_item.medicine)
+        inventory_item.amount = data.get('amount', inventory_item.amount)
+        inventory_item.expiration_date = data.get('expiration_date', inventory_item.expiration_date)
+        inventory_item.save()
+
+        return Response({
+            'message': 'Inventory item updated successfully!',
+            'inventory_item_id': inventory_item.id
+        }, status=status.HTTP_200_OK)
     
-
-def update_inventory(request, inventory_id):
-    inventory_item = get_object_or_404(Inventory, id=inventory_id)
-    if request.method == 'POST':
-        data = request.POST  
-        try:
-            inventory_item.medicine = data['medicine']
-            inventory_item.amount = data['amount']
-            inventory_item.expiration_date = data['expiration_date']
-            inventory_item.save()
-            return JsonResponse({'message': 'Inventory updated successfully!'}, status=200)
-        except Exception as e:
-            return JsonResponse({'error': str(e)}, status=400)
-
-    return JsonResponse({'error': 'Invalid request method'}, status=405)
+    except Exception as e:
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(['GET'])
