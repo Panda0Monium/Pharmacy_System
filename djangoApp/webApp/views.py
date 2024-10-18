@@ -9,8 +9,7 @@ from webApp.models import Patient, User, UserType, Prescription, Inventory, Pres
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
-from datetime import date
-
+from datetime import date, datetime
 from .forms import PasswordResetForm
 
 
@@ -242,15 +241,16 @@ def unlock_account(request, user):
 def add_inventory_item(request):
     try:
         data = request.data
-        medicine = data.get('medicine')
-        amount = data.get('amount')
-        expiration_date = data.get('expiration_date')
+        medicine = data['medicine']
+        amount = data['amount']
+        expiration_date = data['expiration_date']
         
-        inventory_item = Inventory.objects.create(
+        inventory_item = Inventory(
             medicine=medicine,
             amount=amount,
             expiration_date=expiration_date
         )
+        inventory_item.save()
         
         return Response({
             'message': 'Inventory item added successfully!',
@@ -263,12 +263,13 @@ def add_inventory_item(request):
 
 @api_view(['PUT'])
 def update_inventory_item(request, item_id):
+    data = request.data
+    
     try:
         inventory_item = get_object_or_404(Inventory, id=item_id)
-        data = request.data
-        inventory_item.medicine = data.get('medicine', inventory_item.medicine)
-        inventory_item.amount = data.get('amount', inventory_item.amount)
-        inventory_item.expiration_date = data.get('expiration_date', inventory_item.expiration_date)
+        inventory_item.medicine = data['medicine']
+        inventory_item.amount = data['amount']
+        inventory_item.expiration_date = data['expiration_date']
         inventory_item.save()
 
         return Response({
@@ -307,3 +308,132 @@ def check_inventory(request):
     } for item in inventory_items]
 
     return Response({"inventory": inventory_data}, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+def new_prescription(request):
+    if request.method == 'POST':
+        data = request.data
+        patient = get_object_or_404(Patient, id=data['patient_id'])
+        try:
+            # add new prescription
+            new_prescription = Prescription(
+                patient = patient,
+                medication = data['medication'],
+                medication_amount = data['amount'],
+                status = "not_filled",
+                prescription_number = "00000"
+            )
+            new_prescription.save()
+            new_prescription.prescription_number = "00000" + str(new_prescription.id)
+            new_prescription.save()
+            # add new log
+            # need placeholder inventory and order for log, will update to actual when available later
+            inventory = Inventory.objects.get(medicine = "placeholder")
+            order = OrderInformation.objects.get(product_name = "placeholder")
+            
+            new_log = PrescriptionActivityLog(
+                pharmacist_name = data['pharmacist_name'],
+                prescription_number = new_prescription.prescription_number,
+                patient = patient,
+                medication = inventory,
+                medication_amount = data['amount'],
+                created_at = datetime.now(),
+                updated_at = datetime.now(),
+                order_number = order
+            )
+            new_log.save()
+            return Response({
+                "patient": patient.name,
+                "medication": new_prescription.medication,
+                "medication_amount": new_prescription.medication_amount,
+                "status": new_prescription.status,
+                "prescription_number": new_prescription.prescription_number
+            }, status=status.HTTP_201_CREATED)
+        
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+@api_view (['POST'])
+def update_medication_amount(request):
+    if request.method == 'POST':
+        data = request.data
+        try:
+            # update prescription
+            prescription = get_object_or_404(Prescription, prescription_number=data['prescription_number'])
+            prescription.medication_amount = data['medication_amount']
+            prescription.save()
+            # update log
+            log = get_object_or_404(PrescriptionActivityLog, prescription_number=prescription.prescription_number)
+            log.updated_at = datetime.now()
+            log.save()
+            
+            return JsonResponse({'message': 'Prescription updated successfully!'}, status=200)
+            
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+@api_view(['POST'])
+def fill_prescription(request):
+    if request.method == 'POST':
+        data = request.data
+        try:
+            prescription = get_object_or_404(Prescription, prescription_number=data['prescription_number'])
+            amount = int(prescription.medication_amount)
+            # check if there's enough inventory
+            inventory = Inventory.objects.filter(medicine = prescription.medication)
+            available_medication = 0
+            for item in inventory:
+                available_medication += item.amount
+            
+            if available_medication >= amount:            
+                # find and update inventory
+                while (amount != 0):
+                    inventory = Inventory.objects.filter(medicine=prescription.medication).order_by('expiration_date').first()
+                    if (amount > inventory.amount):
+                        amount = amount - inventory.amount
+                        inventory.delete()
+                    else:
+                        inventory.amount = inventory.amount - amount
+                        inventory.save()
+                        amount = 0
+                
+                # update prescription status
+                prescription.status = "filled"
+                prescription.save()
+                # update log
+                log = get_object_or_404(PrescriptionActivityLog, prescription_number=prescription.prescription_number)
+                log.medication = inventory
+                log.updated_at = datetime.now()
+                log.save()
+                return JsonResponse({'message': 'Prescription filled successfully!'}, status=200)
+            else:
+                return JsonResponse({'message': 'Not enough inventory to fill.'}, status=200)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+@api_view(['POST'])
+def pick_up_prescription(request):
+    if request.method == 'POST':
+        data = request.data
+        try:
+            # update prescription
+            prescription = get_object_or_404(Prescription, prescription_number=data['prescription_number'])
+            prescription.status = "picked_up"
+            prescription.save()
+            # make order
+            log = get_object_or_404(PrescriptionActivityLog, prescription_number=prescription.prescription_number)
+            order = OrderInformation(
+                product_name = prescription.medication,
+                product_id = log.medication,
+                product_amount = data['product_amount'],
+                product_quantity = prescription.medication_amount,
+                prescription_type = "Prescription"
+            )
+            order.save()
+            # update log
+            log.updated_at = datetime.now()
+            log.order_number = order
+            log.save()
+            return JsonResponse({'message': 'Prescription picked up successfully!'}, status=200)
+        
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=400)

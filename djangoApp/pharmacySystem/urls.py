@@ -21,7 +21,6 @@ from webApp import views
 
 urlpatterns = [
     path('',  views.home, name='home'),
-    # path('api/test/',  views.test_api, name='test_api'),
     path('admin/', admin.site.urls),
     path('register/', views.register, name='register'),
     path('login/', auth_views.LoginView.as_view(template_name='users/login.html'), name='login'),
@@ -38,9 +37,9 @@ urlpatterns = [
     path('create-pharmacy-staff/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
     path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
     path('unlock_account/',views.unlock_account, name='unlock_account'),
-    # path("", include("django_nextjs.urls")),
-    path('inventory/add/', views.add_inventory_item, name='add_inventory_item'),
-    path('inventory/update/<int:item_id>/', views.update_inventory_item, name='update_inventory_item'),
-    path('prescription-activity-log/', views.prescription_activity_log, name='prescription_activity_log'),
-    path('check-inventory/', views.check_inventory, name='check_inventory'),
+    path('prescription/new/', views.new_prescription, name='new_prescription'),
+    path('prescription/update_amount/', views.update_medication_amount, name='update_medication_amount'),
+    path('prescription/fill_prescription/', views.fill_prescription, name='fill_prescription'),
+    path('prescription/pick_up/', views.pick_up_prescription, name='pick_up_prescription'),
+
 ]
