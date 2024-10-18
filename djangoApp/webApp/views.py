@@ -115,9 +115,7 @@ def password_reset(request):
 #         "message": "Welcome to the Pharmacy Management System Dashboard"
 #     }, status=status.HTTP_200_OK)
 
-<<<<<<< djangoApp/webApp/views.py
 @api_view(['GET', 'POST'])
-@permission_classes([IsAuthenticated])
 @login_required
 def create_patient(request):
     if request.method == 'POST':
@@ -148,7 +146,6 @@ def create_patient(request):
 
 
 @api_view(['GET', 'POST'])
-@permission_classes([IsAuthenticated])
 def update_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     
@@ -167,7 +164,6 @@ def update_patient(request, patient_id):
 
 
 @api_view(['POST', 'DELETE'])
-@permission_classes([IsAuthenticated])
 @login_required
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -183,7 +179,6 @@ def delete_patient(request, patient_id):
     return redirect('patient')  
 
 
-@permission_classes([IsAuthenticated])
 @login_required
 @api_view(['GET'])
 def select_patient(request, patient_id):
@@ -210,7 +205,6 @@ def create_pharmacy_staff(request):
         form = PharmacyStaffForm(request.POST)
         if form.is_valid():
             staff_user = form.save(commit=False)
-            staff_user.password = make_password(form.cleaned_data['password'])
             staff_user.user_type = UserType.STAFF 
             staff_user.save()
             messages.success(request, 'Pharmacy staff account created successfully.')
@@ -223,7 +217,6 @@ def create_pharmacy_staff(request):
 
 
 @api_view(['GET', 'POST'])
-@permission_classes([IsAuthenticated])
 def update_pharmacy_staff(request, staff_id):
     staff = get_object_or_404(User, id=staff_id)
     
@@ -240,7 +233,6 @@ def update_pharmacy_staff(request, staff_id):
 
 
 @api_view(['GET', 'POST', 'DELETE'])
-@permission_classes([IsAuthenticated])
 def delete_pharmacy_staff(request, staff_id):
     staff = get_object_or_404(User, id=staff_id)
 
@@ -251,9 +243,6 @@ def delete_pharmacy_staff(request, staff_id):
 
     return render(request, 'users/delete-pharmacy-staff.html', {'staff': staff})
 
-=======
-@login_required
->>>>>>> djangoApp/webApp/views.py
 @api_view(['POST'])
 def prescription_info(request, patientID):
     if request.method == 'POST':
@@ -271,7 +260,6 @@ def prescription_info(request, patientID):
 
 @login_required
 @api_view(['POST'])
-# @permission_classes([IsAuthenticated])
 def unlock_account(request, user):
     if request.method == 'POST':
 
