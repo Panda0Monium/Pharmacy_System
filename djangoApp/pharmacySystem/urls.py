@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path, include
 from webApp import views
+from webApp.views import PrescriptionListView
 
 urlpatterns = [
     path('',  views.home, name='home'),
@@ -35,7 +36,8 @@ urlpatterns = [
     path('select-patient/<int:patient_id>/update/', views.update_patient, name='update_patient'),
     path('select-patient/<int:patient_id>/delete/', views.delete_patient, name='delete_patient'),
     path('create-pharmacy-staff/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
-    path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
+    #path('prescription_info/<int:patientID>/', views.prescription_info, name='prescription_info'),
+    path('prescription_info/<int:patientID>/', PrescriptionListView.as_view(),name='prescription_info'),
     path('unlock_account/',views.unlock_account, name='unlock_account'),
     # path("", include("django_nextjs.urls")),
     path('inventory/new/', views.add_inventory_item, name='enter_prescription'), 

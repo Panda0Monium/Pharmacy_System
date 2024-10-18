@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
+from django.views.generic import ListView
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
@@ -157,7 +158,7 @@ def create_pharmacy_staff(request):
         }, status=status.HTTP_201_CREATED)
 
 
-@api_view(['POST'])
+@api_view(['POST','GET'])
 def prescription_info(request, patientID):
     if request.method == 'POST':
         try:
@@ -170,7 +171,21 @@ def prescription_info(request, patientID):
             return Response({
                 "error": "PRESCRIPTION_NOT_FOUND"
             }, status=status.HTTP_404_NOT_FOUND)
+    else:
+        prescriptions = Prescription.objects.filter(patient=patientID).values()
+        patient = get_object_or_404(Patient, id=patientID)
+        context = {'prescriptions' : [x for x in prescriptions], 'patient_name':patient.name}
+        return render(request,'webApp/prescription.html',context=context)
 
+class PrescriptionListView(ListView):
+    model = Prescription
+    template_name = 'webApp/prescription.html'
+    context_object_name = 'prescriptions'
+
+    def get_queryset(self):
+        patient_id = self.kwargs.get('patientID')
+        patient = Patient.objects.get(pk=patient_id)
+        return patient.prescriptions.all()
 
 @api_view(['POST','GET'])
 def unlock_account(request, user=None):
