@@ -11,8 +11,15 @@ from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
 from datetime import date
 
-# def test_api(request):
-#    return JsonResponse({'message': 'Django and Next.js are connected!'})
+from .forms import PasswordResetForm
+
+
+def is_pharmacist_or_manager(user):
+    return user.user_type == UserType.OWNER or user.is_staff
+
+
+def test_api(request):
+    return JsonResponse({'message': 'Django and Next.js are connected!'})
 
 
 @api_view(['GET'])
@@ -46,6 +53,38 @@ def register(request):
     else:
         form = UserRegisterForm()
     return render(request, 'users/registration.html', {'form': form})
+
+
+def password_reset(request):
+    if request.method == 'POST':
+        form = PasswordResetForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username']
+            old_password = form.cleaned_data['old_password']
+            new_password = form.cleaned_data['new_password']
+            
+            try:
+                user = User.objects.get(username=username)
+                
+                # Verify old password
+                if user.check_password(old_password):
+                    user.set_password(new_password)
+                    user.save()
+                    messages.success(request, 'Password successfully updated!')
+                else:
+                    messages.error(request, 'Old password is incorrect!')
+            except User.DoesNotExist:
+                messages.error(request, 'User not found with the provided username and email!')
+    else:
+        form = PasswordResetForm()
+    
+    return render(request, 'users/password_reset.html', {'form': form})
+
+# @api_view(['GET'])
+# def home(request):
+#     return Response({
+#         "message": "Welcome to the Pharmacy Management System. Log in to continue."
+#     }, status=status.HTTP_200_OK)
 
 
 @api_view(['GET'])
