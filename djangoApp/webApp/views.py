@@ -94,6 +94,7 @@ def dashboard(request):
     }, status=status.HTTP_200_OK)
 
 
+@login_required
 @api_view(['POST'])
 def create_patient(request):
     if request.method == 'POST':
@@ -125,6 +126,7 @@ def create_patient(request):
             }, status=status.HTTP_400_BAD_REQUEST)
 
 
+@login_required
 @api_view(['PUT'])
 def update_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -151,6 +153,7 @@ def update_patient(request, patient_id):
         }, status=status.HTTP_200_OK)
 
 
+@login_required
 @api_view(['DELETE'])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -161,6 +164,7 @@ def delete_patient(request, patient_id):
         }, status=status.HTTP_204_NO_CONTENT)
 
 
+@login_required
 @api_view(['GET'])
 def select_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -203,6 +207,7 @@ def create_pharmacy_staff(request):
         }, status=status.HTTP_201_CREATED)
 
 
+@login_required
 @api_view(['POST'])
 def prescription_info(request, patientID):
     if request.method == 'POST':
@@ -218,8 +223,10 @@ def prescription_info(request, patientID):
             }, status=status.HTTP_404_NOT_FOUND)
 
 
-@api_view(['POST','GET'])
-def unlock_account(request, user=None):
+@login_required
+@api_view(['POST'])
+# @permission_classes([IsAuthenticated])
+def unlock_account(request, user):
     if request.method == 'POST':
 
         try:
