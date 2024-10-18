@@ -4,8 +4,9 @@ from django.shortcuts import get_object_or_404, render, redirect
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
+from datetime import datetime
 
-from webApp.forms import UserRegisterForm
+from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm
 from webApp.models import Patient, User, UserType
 from webApp.models import Patient, User, UserType, Prescription
 from rest_framework.permissions import IsAuthenticated
@@ -27,14 +28,31 @@ def test_api(request):
 @api_view(['GET'])
 def home(request):
     return render(request, 'webApp/home.html')
-
-
 def about(request):
     return render(request, 'webApp/about.html')
-
-
 def profile(request):
     return render(request, 'users/profile.html')
+def dashboard(request):
+    return render(request, 'users/dashboard.html')
+def patient(request):
+    patients = Patient.objects.all() 
+    return render(request, 'users/patient.html', {'patients': patients}) 
+
+def staff(request):
+    staff_members = User.objects.all() 
+    return render(request, 'users/staff.html', {'staff_members': staff_members}) 
+
+@login_required
+def confirm_delete_patient(request, patient_id):
+    patient = get_object_or_404(Patient, id=patient_id)
+    return render(request, 'users/delete-patient.html', {'patient': patient})
+
+@login_required
+def confirm_delete_staff(request, user_id):
+    user = get_object_or_404(User, id=user_id)
+    return render(request, 'users/delete-patient.html', {'patient': patient})
+    
+
 
 
 @login_required
@@ -58,125 +76,129 @@ def register(request):
 #     }, status=status.HTTP_200_OK)
 
 
-@api_view(['GET'])
-def dashboard(request):
-    return Response({
-        "message": "Welcome to the Pharmacy Management System Dashboard"
-    }, status=status.HTTP_200_OK)
+# @api_view(['GET'])
+# def dashboard(request):
+#     return Response({
+#         "message": "Welcome to the Pharmacy Management System Dashboard"
+#     }, status=status.HTTP_200_OK)
 
-
-@api_view(['POST'])
+@api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def create_patient(request):
     if request.method == 'POST':
         data = request.data
+        try:
+            date_of_birth = datetime.strptime(data['date_of_birth'], '%Y-%m-%d').date()
+        except ValueError:
+            messages.error(request, "Please enter a valid date in YYYY-MM-DD format.")
+            form = PatientForm(request.POST)
+            return render(request, 'users/create-patient.html', {'form': form})
+
         patient = Patient.objects.create(
             name=data['name'],
-            date_of_birth=data['date_of_birth'],
+            date_of_birth=date_of_birth,  
             address=data['address'],
             phone_number=data['phone_number'],
             email_address=data['email_address'],
             insurance_information=data['insurance_information']
         )
-        return Response({
-            "message": "Patient account created successfully",
-            "patient": {
-                "name": patient.name,
-                "date_of_birth": patient.date_of_birth,
-                "address": patient.address,
-                "phone_number": patient.phone_number,
-                "email_address": patient.email_address,
-                "insurance_information": patient.insurance_information
-            }
-        }, status=status.HTTP_201_CREATED)
+        return redirect('patient')
+
+    else:
+        form = PatientForm()
+        return render(request, 'users/create-patient.html', {'form': form})
 
 
-@api_view(['PUT'])
+
+
+@api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def update_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
-    if request.method == 'PUT':
-        data = request.data
-        patient.name = data.get('name', patient.name)
-        patient.date_of_birth = data.get('date_of_birth', patient.date_of_birth)
-        patient.address = data.get('address', patient.address)
-        patient.phone_number = data.get('phone_number', patient.phone_number)
-        patient.email_address = data.get('email_address', patient.email_address)
-        patient.insurance_information = data.get('insurance_information', patient.insurance_information)
-        patient.save()
-
-        return Response({
-            "message": "Patient account updated successfully",
-            "patient": {
-                "name": patient.name,
-                "date_of_birth": patient.date_of_birth,
-                "address": patient.address,
-                "phone_number": patient.phone_number,
-                "email_address": patient.email_address,
-                "insurance_information": patient.insurance_information
-            }
-        }, status=status.HTTP_200_OK)
+    
+    if request.method == 'POST':
+        form = PatientForm(request.data, instance=patient)
+        if form.is_valid():
+            form.save()
+            return redirect('patient')
+            return Response({"message": "Patient updated successfully"}, status=status.HTTP_200_OK)
+    
+    form = PatientForm(instance=patient)
+    return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
 
 
-@api_view(['DELETE'])
+
+
+
+@api_view(['POST', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
-    if request.method == 'DELETE':
-        if not is_pharmacist_or_manager(request.user):
-            return Response({
-                "error": "Only pharmacists or pharmacy managers can delete patient accounts"
-            }, status=status.HTTP_403_FORBIDDEN)
 
-        patient.delete()
+    # Check if the user is either a pharmacist or a manager
+    if not is_pharmacist_or_manager(request.user):
         return Response({
-            "message": "Patient account deleted successfully"
-        }, status=status.HTTP_204_NO_CONTENT)
+            "error": "Only pharmacists or pharmacy managers can delete patient accounts."
+        }, status=status.HTTP_403_FORBIDDEN)
 
+    patient.delete()
+    messages.success(request, f'Patient {patient.name} has been deleted successfully.')
+    
+    return redirect('patient')  
 
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def select_patient(request, patient_id):
-    patient = get_object_or_404(Patient, id=patient_id)
-    return Response({
-        "patient": {
-            "name": patient.name,
-            "date_of_birth": patient.date_of_birth,
-            "address": patient.address,
-            "phone_number": patient.phone_number,
-            "email_address": patient.email_address,
-            "insurance_information": patient.insurance_information
-        }
-    }, status=status.HTTP_200_OK)
-
-
-@api_view(['POST'])
+        
+@api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def create_pharmacy_staff(request):
+    # if request.user.user_type != UserType.OWNER:
+    #     messages.error(request, "Only pharmacy managers can create staff accounts.")
+    #     return redirect('staff')
+
     if request.method == 'POST':
-        data = request.data
-        if request.user.user_type != UserType.OWNER:
-            return Response({
-                "error": "Only the pharmacy manager can create pharmacy staff accounts"
-            }, status=status.HTTP_403_FORBIDDEN)
+        form = PharmacyStaffForm(request.POST)
+        if form.is_valid():
+            staff_user = form.save(commit=False)
+            staff_user.password = make_password(form.cleaned_data['password'])
+            staff_user.user_type = UserType.STAFF 
+            staff_user.save()
+            messages.success(request, 'Pharmacy staff account created successfully.')
+            return redirect('staff')
+        else:
+            messages.error(request, 'Please correct the error below.')
+    else:
+        form = PharmacyStaffForm()
+    return render(request, 'users/create-pharmacy-staff.html', {'form': form})
 
-        staff_user = User.objects.create(
-            username=data['username'],
-            password=make_password(data['password']),
-            user_type=UserType.STAFF,
-            phone_number=data.get('phone_number', ''),
-            store_name=data.get('store_name', '')
-        )
-        return Response({
-            "message": "Pharmacy staff account created successfully",
-            "staff": {
-                "username": staff_user.username,
-                "user_type": staff_user.user_type,
-                "phone_number": staff_user.phone_number,
-                "store_name": staff_user.store_name
-            }
-        }, status=status.HTTP_201_CREATED)
 
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def update_pharmacy_staff(request, staff_id):
+    staff = get_object_or_404(User, id=staff_id)
+    
+    if request.method == 'POST':
+        form = PharmacyStaffForm(request.POST, instance=staff)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Pharmacy staff updated successfully.')
+            return redirect('staff')
+    else:
+        form = PharmacyStaffForm(instance=staff)
+
+    return render(request, 'users/update-pharmacy-staff.html', {'form': form, 'staff': staff})
+
+
+@api_view(['GET', 'POST', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_pharmacy_staff(request, staff_id):
+    staff = get_object_or_404(User, id=staff_id)
+
+    if request.method == 'POST' or request.method == 'DELETE':
+        staff.delete()
+        messages.success(request, 'Pharmacy staff member deleted successfully.')
+        return redirect('staff')
+
+    return render(request, 'users/delete-pharmacy-staff.html', {'staff': staff})
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
