@@ -21,11 +21,11 @@ from webApp import views
 
 urlpatterns = [
     path('',  views.home, name='home'),
-    path('api/test/',  views.test_api, name='test_api'),
     path('admin/', admin.site.urls),
     path('register/', views.register, name='register'),
     path('login/', auth_views.LoginView.as_view(template_name='users/login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(template_name='users/logout.html'), name='logout'),
+    path('password-reset/', views.password_reset, name='password_reset'),
     path('home/', views.home, name='home'),
     path('about/', views.about, name='about'),
     path('profile/', views.profile, name='profile'),
@@ -40,6 +40,10 @@ urlpatterns = [
     path('patient/confirm-delete-patient/<int:patient_id>/', views.confirm_delete_patient, name='confirm_delete_patient'),
     path('patient/update/<int:patient_id>', views.update_patient, name='update_patient'),   
     path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
-    path('unlock_account/<str:user>/',views.unlock_account, name='unlock_account'),
-    path("", include("django_nextjs.urls")),
+    path('unlock_account/',views.unlock_account, name='unlock_account'),
+    path('prescription/new/', views.new_prescription, name='new_prescription'),
+    path('prescription/update_amount/', views.update_medication_amount, name='update_medication_amount'),
+    path('prescription/fill_prescription/', views.fill_prescription, name='fill_prescription'),
+    path('prescription/pick_up/', views.pick_up_prescription, name='pick_up_prescription'),
+
 ]
