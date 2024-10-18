@@ -21,7 +21,7 @@ from webApp import views
 
 urlpatterns = [
     path('',  views.home, name='home'),
-    path('api/test/',  views.test_api, name='test_api'),
+    # path('api/test/',  views.test_api, name='test_api'),
     path('admin/', admin.site.urls),
     path('register/', views.register, name='register'),
     path('login/', auth_views.LoginView.as_view(template_name='users/login.html'), name='login'),
@@ -37,6 +37,10 @@ urlpatterns = [
     path('select-patient/<int:patient_id>/delete/', views.delete_patient, name='delete_patient'),
     path('create-pharmacy-staff/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
     path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
-    path('unlock_account/<str:user>/',views.unlock_account, name='unlock_account'),
-    path("", include("django_nextjs.urls")),
+    path('unlock_account/',views.unlock_account, name='unlock_account'),
+    # path("", include("django_nextjs.urls")),
+    path('inventory/add/', views.add_inventory_item, name='add_inventory_item'),
+    path('inventory/update/<int:item_id>/', views.update_inventory_item, name='update_inventory_item'),
+    path('prescription-activity-log/', views.prescription_activity_log, name='prescription_activity_log'),
+    path('check-inventory/', views.check_inventory, name='check_inventory'),
 ]

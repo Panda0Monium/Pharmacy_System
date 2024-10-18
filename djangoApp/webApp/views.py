@@ -1,19 +1,15 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
-
 from webApp.forms import UserRegisterForm
-from webApp.models import Patient, User, UserType
-from webApp.models import Patient, User, UserType, Prescription
-from rest_framework.permissions import IsAuthenticated
+from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
-from axes.models import AccessAttempt, AccessLog
 from axes.handlers.proxy import AxesProxyHandler
-from django.views.decorators.http import require_POST
+from datetime import date
 
 from .forms import PasswordResetForm
 
@@ -28,7 +24,13 @@ def test_api(request):
 
 @api_view(['GET'])
 def home(request):
-    return render(request, 'webApp/home.html')
+    expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
+
+    context = {
+        'expired_medications': expired_medications
+    }
+    
+    return render(request, 'webApp/home.html', context)
 
 
 def about(request):
@@ -93,33 +95,37 @@ def dashboard(request):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def create_patient(request):
     if request.method == 'POST':
         data = request.data
-        patient = Patient.objects.create(
-            name=data['name'],
-            date_of_birth=data['date_of_birth'],
-            address=data['address'],
-            phone_number=data['phone_number'],
-            email_address=data['email_address'],
-            insurance_information=data['insurance_information']
-        )
-        return Response({
-            "message": "Patient account created successfully",
-            "patient": {
-                "name": patient.name,
-                "date_of_birth": patient.date_of_birth,
-                "address": patient.address,
-                "phone_number": patient.phone_number,
-                "email_address": patient.email_address,
-                "insurance_information": patient.insurance_information
-            }
-        }, status=status.HTTP_201_CREATED)
+        try:
+            patient = Patient.objects.create(
+                name=data['name'],
+                date_of_birth=data['date_of_birth'],
+                address=data['address'],
+                phone_number=data['phone_number'],
+                email_address=data['email_address'],
+                insurance_information=data['insurance_information']
+            )
+
+            return Response({
+                "message": "Patient account created successfully",
+                "patient": {
+                    "name": patient.name,
+                    "date_of_birth": patient.date_of_birth,
+                    "address": patient.address,
+                    "phone_number": patient.phone_number,
+                    "email_address": patient.email_address,
+                    "insurance_information": patient.insurance_information
+                }
+            }, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            return Response({
+                "error": str(e)
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(['PUT'])
-@permission_classes([IsAuthenticated])
 def update_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     if request.method == 'PUT':
@@ -146,15 +152,9 @@ def update_patient(request, patient_id):
 
 
 @api_view(['DELETE'])
-@permission_classes([IsAuthenticated])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     if request.method == 'DELETE':
-        if not is_pharmacist_or_manager(request.user):
-            return Response({
-                "error": "Only pharmacists or pharmacy managers can delete patient accounts"
-            }, status=status.HTTP_403_FORBIDDEN)
-
         patient.delete()
         return Response({
             "message": "Patient account deleted successfully"
@@ -162,7 +162,6 @@ def delete_patient(request, patient_id):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
 def select_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     return Response({
@@ -178,7 +177,6 @@ def select_patient(request, patient_id):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def create_pharmacy_staff(request):
     if request.method == 'POST':
         data = request.data
@@ -206,7 +204,6 @@ def create_pharmacy_staff(request):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
 def prescription_info(request, patientID):
     if request.method == 'POST':
         try:
@@ -221,9 +218,8 @@ def prescription_info(request, patientID):
             }, status=status.HTTP_404_NOT_FOUND)
 
 
-@api_view(['POST'])
-# @permission_classes([IsAuthenticated])
-def unlock_account(request, user):
+@api_view(['POST','GET'])
+def unlock_account(request, user=None):
     if request.method == 'POST':
 
         try:
@@ -231,3 +227,76 @@ def unlock_account(request, user):
             return JsonResponse({"message": f"Login attempts for {user} have been reset."}, status=200)
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=500)
+    else:
+        return render(request, 'users/unlock.html')    
+
+
+@api_view(['POST'])
+def add_inventory_item(request):
+    try:
+        data = request.data
+        medicine = data.get('medicine')
+        amount = data.get('amount')
+        expiration_date = data.get('expiration_date')
+        
+        inventory_item = Inventory.objects.create(
+            medicine=medicine,
+            amount=amount,
+            expiration_date=expiration_date
+        )
+        
+        return Response({
+            'message': 'Inventory item added successfully!',
+            'inventory_item_id': inventory_item.id
+        }, status=status.HTTP_201_CREATED)
+    
+    except Exception as e:
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['PUT'])
+def update_inventory_item(request, item_id):
+    try:
+        inventory_item = get_object_or_404(Inventory, id=item_id)
+        data = request.data
+        inventory_item.medicine = data.get('medicine', inventory_item.medicine)
+        inventory_item.amount = data.get('amount', inventory_item.amount)
+        inventory_item.expiration_date = data.get('expiration_date', inventory_item.expiration_date)
+        inventory_item.save()
+
+        return Response({
+            'message': 'Inventory item updated successfully!',
+            'inventory_item_id': inventory_item.id
+        }, status=status.HTTP_200_OK)
+    
+    except Exception as e:
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET'])
+def prescription_activity_log(request):
+    logs = PrescriptionActivityLog.objects.all().order_by('-created_at')
+    log_data = [{
+        "pharmacist_name": log.pharmacist_name,
+        "prescription_number": log.prescription_number,
+        "patient": log.patient.name,
+        "medication": log.medication.medicine,
+        "medication_amount": log.medication_amount,
+        "created_at": log.created_at,
+        "order_number": log.order_number.id
+    } for log in logs]
+
+    return Response({"logs": log_data}, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+def check_inventory(request):
+    
+    inventory_items = Inventory.objects.all()
+    inventory_data = [{
+        "medicine": item.medicine,
+        "amount": item.amount,
+        "expiration_date": item.expiration_date
+    } for item in inventory_items]
+
+    return Response({"inventory": inventory_data}, status=status.HTTP_200_OK)
