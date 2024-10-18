@@ -205,7 +205,6 @@ def create_pharmacy_staff(request):
         form = PharmacyStaffForm(request.POST)
         if form.is_valid():
             staff_user = form.save(commit=False)
-            staff_user.password = make_password(form.cleaned_data['password'])
             staff_user.user_type = UserType.STAFF 
             staff_user.save()
             messages.success(request, 'Pharmacy staff account created successfully.')
@@ -262,7 +261,6 @@ def prescription_info(request, patientID):
 
 @login_required
 @api_view(['POST'])
-# @permission_classes([IsAuthenticated])
 def unlock_account(request, user):
     if request.method == 'POST':
 

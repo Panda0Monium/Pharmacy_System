@@ -51,10 +51,8 @@
       </nav>
     </header>
 
-    <!-- Main Container for Sidebar and Content -->
     <div class="container-fluid mt-5 pt-3">
       <div class="row">
-        <!-- Sidebar -->
         <nav id="sidebar" class="col-md-3 d-md-block bg-light sidebar">
           <div class="position-sticky">
             <ul class="nav flex-column">
@@ -76,9 +74,7 @@
               <li class="nav-item">
                 <form action="{% url 'logout' %}" method="post">
                   {% csrf_token %}
-                  <button type="submit" class="btn btn-outline-light">
-                    Logout
-                  </button>
+                  <button type="submit" class="btn nav-link">Logout</button>
                 </form>
               </li>
             </ul>
