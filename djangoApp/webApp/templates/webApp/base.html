@@ -58,20 +58,22 @@
         {% endif %}
       {% block content %}{% endblock %}
     </div>
+    {% if user.is_authenticated %}
     <div class="col-md-4">
       <div class="content-section">
-        <h3>Menu</h3>
+          <h3>Menu</h3>
           <ul class="list-group">
-              <li class="list-group-item">
-                  <button class="btn btn-light btn-block w-100">Add/Update/Fill Prescriptions</button>
-              </li>
-              <li class="list-group-item">
-                  <button class="btn btn-light btn-block w-100">View Prescription Activity Log</button>
-              </li>
-              <li class="list-group-item">
-                  <button class="btn btn-light btn-block w-100">View Inventory</button>
-              </li>
+            <li class="list-group-item">
+              <button class="btn btn-light btn-block w-100">Add/Update/Fill Prescriptions</button>
+            </li>
+            <li class="list-group-item">
+              <a href="{% url 'prescription_activity_log' %}" class="btn btn-light btn-block w-100">View Prescription Activity Log</a>
+            </li>
+            <li class="list-group-item">
+              <a href="{% url 'check_inventory' %}" class="btn btn-light btn-block w-100">View Inventory</a>
+            </li>            
           </ul>
+        {% endif %}
       </div>
     </div>
   </div>
