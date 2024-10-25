@@ -28,16 +28,14 @@
     <header class="site-header">
       <nav class="navbar">
         <div class="container">
-          <a class="nav-link" href="/">Wildcat Pharmacy</a>
+          <a class="nav-link" href="{% url 'dashboard' %}">Wildcat Pharmacy</a>
           <ul class="nav-menu">
             {% if user.is_authenticated %}
             <li class="nav-item">
               <a class="nav-link" href="{% url 'profile' %}">Profile</a>
-            </li>
-            <li class="nav-item">
               <form action="{% url 'logout' %}" method="post" class="d-inline">
                 {% csrf_token %}
-                <button type="submit" class="btn nav-link">Logout</button>
+                <button type="submit" class="btn">Logout</button>
               </form>
             </li>
             {% endif %}
@@ -46,9 +44,9 @@
       </nav>
     </header>
 
-    <div class="container mt-5 pt-3">
+    <div class="">
       <div class="row">
-        <nav class="col-md-3">
+        <nav class="col">
           <ul class="dashboard-nav">
             <li class="nav-item">
               <a
@@ -76,11 +74,9 @@
             </li>
           </ul>
         </nav>
-
-        <!-- Main Content -->
-        <main class="col-md-9">
+        <main class="col-md-9 main-content">
           {% if messages %}
-          <div class="alert-container">
+          <div class="ml-10">
             {% for message in messages %}
             <div class="alert alert-{{ message.tags }}">{{ message }}</div>
             {% endfor %}
