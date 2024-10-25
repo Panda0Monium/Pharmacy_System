@@ -260,10 +260,10 @@ def prescription_info(request, patientID):
 
 
 @login_required
-@api_view(['POST'])
-def unlock_account(request, user):
+@api_view(['POST','GET'])
+def unlock_account(request):
     if request.method == 'POST':
-
+        user = request.data.get('user', None)
         try:
             AxesProxyHandler.reset_attempts(username=user)
             return JsonResponse({"message": f"Login attempts for {user} have been reset."}, status=200)
