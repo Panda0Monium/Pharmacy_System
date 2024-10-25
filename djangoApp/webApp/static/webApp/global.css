@@ -1,0 +1,234 @@
+/* =================================
+   CSS Style Guide
+================================= */
+
+/* ================================
+   1. General Guidelines
+================================= */
+/* 
+- Use kebab-case for class and ID names.
+- Use consistent units (preferably rem for spacing and font sizes).
+- Use variables for color, font, and spacing to ensure consistency.
+*/
+
+/* ================================
+   2. Variables
+================================= */
+:root {
+  /* Color palette */
+  --primary-color: #0c234b;
+  --secondary-color: #1e5288;
+  --accent-color: #ab0520;
+  --link-color: #ffffff;
+  --link-color-active: #ef4056;
+  --background-color: #f4ede5;
+  --text-color: #001c48;
+  --text-color-secondary: #e2e9eb;
+
+  /* Font */
+  --font-family-base: "Calibri", sans-serif;
+  --font-family-header: "Proxima Nova Extra Condensed", sans-serif;
+  --font-family-secondary-header: "Proxima Nova", sans-serif;
+  --font-size-base: 16px;
+  --font-size-large: 1.5rem;
+  --font-size-small: 0.875rem;
+
+  /* Spacing */
+  --spacing-small: 0.5rem;
+  --spacing-base: 1rem;
+  --spacing-large: 2rem;
+}
+
+/* ================================
+     3. Base Spacing
+  ================================= */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px; /* Base font size */
+}
+
+body {
+  font-family: var(--font-family-base);
+  background-color: var(--background-color);
+  color: var(--text-color);
+  line-height: 1.6;
+}
+
+/* ================================
+     4. Headers/Fonts
+  ================================= */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin-bottom: var(--spacing-base);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+h1 {
+  font-family: var(--font-family-header);
+  font-size: 2rem;
+}
+
+h2 {
+  font-family: var(--font-family-secondary-header);
+  font-size: 1.75rem;
+}
+
+p {
+  font-family: var(--font-family-base);
+  margin-bottom: var(--spacing-base);
+  font-size: 1rem;
+}
+
+/* ================================
+     5. Layout
+  ================================= */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+
+}
+
+/* ================================
+     6. Buttons
+  ================================= */
+.btn, a.btn {
+  display: inline-block;
+  padding: var(--spacing-small) var(--spacing-base);
+  background-color: var(--accent-color);
+  color: #fff;
+  text-align: center;
+  border: none;
+  border-radius: 4px;
+  transition: background-color 0.3s ease;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background-color: var(--secondary-color);
+  border-radius: 4px;
+}
+
+.btn-lg{
+  padding: var(--spacing-large) var(--spacing-base);
+  font-size: var(--font-size-large);
+}
+
+.btn-sm {
+  padding: var(--spacing-small) var(--spacing-small);
+  font-size: var(--font-size-small);
+}
+
+/* ================================
+     7. Forms
+  ================================= */
+input,
+textarea,
+select {
+  width: 100%;
+  padding: var(--spacing-small);
+  margin-bottom: var(--spacing-base);
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: var(--font-size-base);
+}
+
+/* ================================
+     8. Links
+  ================================= */
+a {
+  color: var(--primary-color);
+  background-color: transparent;
+  text-decoration: none;
+  transition: color 0.3s ease;
+  border-radius: 4px;
+}
+
+a:hover {
+  color: var(--secondary-color);
+  border-radius: 8px; /
+}
+
+/* ================================
+     9. Navigation Bar 
+  ================================= */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: transparent;
+  color: var(--text-color-secondary);
+  padding: var(--spacing-base);
+}
+
+.nav-logo {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-right: var(--spacing-base);
+  color: var(--text-color-secondary);
+  text-decoration: none;
+}
+
+.nav-item {
+color: var(--text-color-secondary);
+  margin-left: var(--spacing-small);
+}
+
+.nav-link {
+  color: var(--accent-color);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  text-decoration: none;
+  padding: var(--spacing-base);
+  transition: color 0.3s ease, border-bottom 0.3s ease;
+}
+
+.nav-link:hover {
+  color: var(--background-color);
+  border-bottom: 2px solid transparent;
+}
+
+.nav-toggle:focus,
+.nav-link:focus {
+  outline: 2px solid transparent;
+}
+
+
+
+.nav-link-active {
+  color: var(--accent-color);
+  border-bottom: 2px solid var(--link-color-active);
+}
+
+.dashboard-nav {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  width: 25%;
+  background-color: transparent;
+  height: max-content;
+  position: fixed;
+  overflow: auto;
+  color: var(--accent-color);
+}
+
+.dashboard-nav a {
+  display: block;
+  color: var(--accent-color);
+  padding: 8px 16px;
+  text-decoration: none;
+}
+
+.dashboard-nav a:hover {
+  background-color: var(--accent-color);
+  color: var(--background-color);
+}

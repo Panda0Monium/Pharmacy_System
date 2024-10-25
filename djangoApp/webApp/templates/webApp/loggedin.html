@@ -9,6 +9,7 @@
     <title>Wildcat Pharmacy</title>
     {% endif %}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+
     <!-- Bootstrap CSS -->
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
@@ -16,72 +17,68 @@
       integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
       crossorigin="anonymous"
     />
+    <!-- Custom CSS -->
     <link
       rel="stylesheet"
       type="text/css"
-      href="{% static 'webApp/main.css' %}"
+      href="{% static 'webApp/global.css' %}"
     />
   </head>
   <body>
     <header class="site-header">
-      <nav class="navbar navbar-expand-md navbar-light bg-steel fixed-top">
+      <nav class="navbar">
         <div class="container">
-          <a class="navbar-brand mr-4" href="/">Wildcat Pharmacy</a>
-          <button
-            class="navbar-toggler"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarToggle"
-            aria-controls="navbarToggle"
-            aria-expanded="false"
-            aria-label="Toggle navigation"
-          >
-            <span class="navbar-toggler-icon"></span>
-          </button>
-          <div class="collapse navbar-collapse" id="navbarToggle">
-            <div class="navbar-nav">
-              {% if user.is_authenticated %}
-              <a class="nav-item nav-link" href="{% url 'profile' %}"
-                >Profile</a
-              >
-              {% endif %}
-            </div>
-          </div>
+          <a class="nav-link" href="/">Wildcat Pharmacy</a>
+          <ul class="nav-menu">
+            {% if user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'profile' %}">Profile</a>
+            </li>
+            <li class="nav-item">
+              <form action="{% url 'logout' %}" method="post" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn nav-link">Logout</button>
+              </form>
+            </li>
+            {% endif %}
+          </ul>
         </div>
       </nav>
     </header>
 
-    <div class="container-fluid mt-5 pt-3">
+    <div class="container mt-5 pt-3">
       <div class="row">
-        <nav id="sidebar" class="col-md-3 d-md-block bg-light sidebar">
-          <div class="position-sticky">
-            <ul class="nav flex-column">
-              <li class="nav-item">
-                <a
-                  class="nav-link active"
-                  aria-current="page"
-                  href="{% url 'dashboard' %}"
-                >
-                  Dashboard
-                </a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="{% url 'patient' %}">Patients</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="{% url 'staff' %}">Staff</a>
-              </li>
-              <li class="nav-item">
-                <form action="{% url 'logout' %}" method="post">
-                  {% csrf_token %}
-                  <button type="submit" class="btn nav-link">Logout</button>
-                </form>
-              </li>
-            </ul>
-          </div>
+        <nav class="col-md-3">
+          <ul class="dashboard-nav">
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}nav-link-active{% endif %}"
+                href="{% url 'dashboard' %}"
+              >
+                Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'patient' %}nav-link-active{% endif %}"
+                href="{% url 'patient' %}"
+              >
+                Patients
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'staff' %}nav-link-active{% endif %}"
+                href="{% url 'staff' %}"
+              >
+                Staff
+              </a>
+            </li>
+          </ul>
         </nav>
 
-        <main class="col-md-9 ms-sm-auto col-lg-10">
+        <!-- Main Content -->
+        <main class="col-md-9">
           {% if messages %}
           <div class="alert-container">
             {% for message in messages %}
