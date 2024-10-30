@@ -2,7 +2,7 @@
 <div class="container">
   <h1>Patients</h1>
   <div class="text-right mb-3">
-    <a href="{% url 'create_patient' %}" class="btn btn-primary">Add Patient</a>
+    <a href="{% url 'create_patient' %}" class="btn">Add Patient</a>
   </div>
   <table class="table table-striped table-bordered">
     <thead class="thead-dark">
@@ -24,14 +24,12 @@
         <td>{{ patient.email_address }}</td>
         <td>{{ patient.insurance_information }}</td>
         <td>
-          <a
-            href="{% url 'update_patient' patient.id %}"
-            class="btn btn-sm btn-warning"
+          <a href="{% url 'update_patient' patient.id %}" class="btn btn-sm"
             >Edit</a
           >
           <a
             href="{% url 'confirm_delete_patient' patient.id %}"
-            class="btn btn-sm btn-danger"
+            class="btn btn-sm"
             >Delete</a
           >
         </td>
@@ -44,8 +42,4 @@
     </tbody>
   </table>
 </div>
-
-<script src="{% static 'js/jquery.min.js' %}"></script>
-<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
-
 {% endblock %}
