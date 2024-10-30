@@ -29,18 +29,19 @@
       <nav class="navbar">
         <div class="container">
           <a class="nav-link" href="{% url 'dashboard' %}">Wildcat Pharmacy</a>
-          <ul class="nav-menu">
+          <div>
             {% if user.is_authenticated %}
-            <li class="nav-item">
+            <div>
               <a class="nav-link" href="{% url 'profile' %}">Profile</a>
               <form action="{% url 'logout' %}" method="post" class="d-inline">
                 {% csrf_token %}
                 <button type="submit" class="btn">Logout</button>
               </form>
-            </li>
             {% endif %}
-          </ul>
-        </div>
+            </div>
+             
+            </div>
+          </div>
       </nav>
     </header>
 
@@ -70,6 +71,14 @@
                 href="{% url 'staff' %}"
               >
                 Staff
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'staff' %}nav-link-active{% endif %}"
+                href="{% url 'staff' %}"
+              >
+                Prescriptions
               </a>
             </li>
           </ul>

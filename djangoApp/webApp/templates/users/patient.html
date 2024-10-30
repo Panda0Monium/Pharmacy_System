@@ -2,7 +2,7 @@
 <div class="container">
   <h1>Patients</h1>
   <div class="text-right mb-3">
-    <a href="{% url 'create_patient' %}">Add Patient</a>
+    <a href="{% url 'create_patient' %}" class="btn">Add Patient</a>
   </div>
   <table class="table table-striped table-bordered">
     <thead class="thead-dark">
@@ -42,8 +42,4 @@
     </tbody>
   </table>
 </div>
-
-<script src="{% static 'js/jquery.min.js' %}"></script>
-<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
-
 {% endblock %}
