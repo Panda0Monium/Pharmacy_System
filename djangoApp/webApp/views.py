@@ -13,7 +13,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from .forms import PasswordResetForm
 
 
@@ -28,20 +28,40 @@ from .forms import PasswordResetForm
 @api_view(['GET'])
 def home(request):
 
-    return render(request, 'webApp/home.html')
+    #return render(request, 'webApp/home.html')
     expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
 
-    context = {
+    expired = {
         'expired_medications': expired_medications
     }
     
-    return render(request, 'webApp/home.html', context)
+    return render(request, 'webApp/home.html', expired)
 def about(request):
     return render(request, 'webApp/about.html')
 def profile(request):
     return render(request, 'users/profile.html')
+
 def dashboard(request):
-    return render(request, 'users/dashboard.html')
+    # expired medication alert
+    expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
+
+    # medications close to expiring alert
+    today = date.today()
+    thirty_days_from_today = today + timedelta(days=30)
+    expiring_medications = Inventory.objects.filter(expiration_date__gte=today, expiration_date__lt=thirty_days_from_today)
+
+    # low stock alert
+    inventory = Inventory.objects.filter(amount__lt=10)
+
+    # variable to pass through alert information
+    context = {
+        'expired_medications': expired_medications,
+        'expiring_soon': expiring_medications,
+        'low_stock': inventory
+    }
+    
+    return render(request, 'users/dashboard.html', context)
+
 def patient(request):
     patients = Patient.objects.all() 
     return render(request, 'users/patient.html', {'patients': patients}) 
