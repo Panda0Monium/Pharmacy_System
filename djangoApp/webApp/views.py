@@ -243,6 +243,7 @@ def delete_pharmacy_staff(request, staff_id):
 
     return render(request, 'users/delete-pharmacy-staff.html', {'staff': staff})
 
+@login_required
 @api_view(['POST'])
 def prescription_info(request, patientID):
     if request.method == 'POST':
@@ -259,10 +260,10 @@ def prescription_info(request, patientID):
 
 
 @login_required
-@api_view(['POST'])
-def unlock_account(request, user):
+@api_view(['POST','GET'])
+def unlock_account(request):
     if request.method == 'POST':
-
+        user = request.data.get('user', None)
         try:
             AxesProxyHandler.reset_attempts(username=user)
             return JsonResponse({"message": f"Login attempts for {user} have been reset."}, status=200)
@@ -388,6 +389,7 @@ def new_prescription(request):
         
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 @api_view (['POST'])
 def update_medication_amount(request):
     if request.method == 'POST':
@@ -445,6 +447,8 @@ def fill_prescription(request):
                 return JsonResponse({'message': 'Not enough inventory to fill.'}, status=200)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 @api_view(['POST'])
 def pick_up_prescription(request):
     if request.method == 'POST':
