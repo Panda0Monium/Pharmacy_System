@@ -3,7 +3,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django import forms
 
 
-from webApp.models import User, Patient, UserType
+from webApp.models import User, Patient, UserType, OrderInformation
 
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import check_password
@@ -63,3 +63,8 @@ class PasswordResetForm(forms.Form):
         
         return cleaned_data
 
+
+class OrderInformationForm(forms.ModelForm):
+    class Meta:
+        model = OrderInformation
+        fields = ['product_name', 'product_amount', 'product_quantity', 'prescription_type']
