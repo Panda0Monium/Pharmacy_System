@@ -8,8 +8,3 @@ class IsPharmacyManager(permissions.BasePermission):
 class IsPharmacist(permissions.BasePermission):
     def has_permission(self, request, view):
         return request.user.user_type == 'PH' 
-
-
-class IsTechnicianOrCashier(permissions.BasePermission):
-    def has_permission(self, request, view):
-        return request.user.user_type in ['TC']

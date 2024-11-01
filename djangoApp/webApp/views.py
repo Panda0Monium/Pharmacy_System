@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
 from rest_framework.decorators import api_view, permission_classes
-from .permissions import IsPharmacyManager, IsPharmacist, IsTechnicianOrCashier
+from .permissions import IsPharmacyManager, IsPharmacist
 from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
@@ -70,21 +70,21 @@ def staff(request):
 
 
 @login_required
-@permission_classes[IsPharmacyManager, IsPharmacist]
+@permission_classes([IsPharmacyManager, IsPharmacist])
 def confirm_delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
 
 
 @login_required
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def confirm_delete_staff(request, user_id):
     user = get_object_or_404(User, id=user_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
     
 
 @login_required
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def register(request):
     if request.method == 'POST':
         form = UserRegisterForm(request.POST)
@@ -181,7 +181,7 @@ def update_patient(request, patient_id):
 
 @api_view(['POST', 'DELETE'])
 @login_required
-@permission_classes[IsPharmacyManager, IsPharmacist]
+@permission_classes([IsPharmacyManager, IsPharmacist])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     if request.method == 'DELETE':
@@ -213,7 +213,7 @@ def select_patient(request, patient_id):
 
 
 @api_view(['GET', 'POST'])
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def create_pharmacy_staff(request):
     if request.method == 'POST':
         form = PharmacyStaffForm(request.POST)
@@ -231,7 +231,7 @@ def create_pharmacy_staff(request):
 
 
 @api_view(['GET', 'POST'])
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def update_pharmacy_staff(request, staff_id):
     staff = get_object_or_404(User, id=staff_id)
     
@@ -248,7 +248,7 @@ def update_pharmacy_staff(request, staff_id):
 
 
 @api_view(['GET', 'POST', 'DELETE'])
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def delete_pharmacy_staff(request, staff_id):
     staff = get_object_or_404(User, id=staff_id)
 
@@ -278,7 +278,7 @@ def prescription_info(request, patientID):
 
 @login_required
 @api_view(['POST','GET'])
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def unlock_account(request):
     if request.method == 'POST':
         user = request.data.get('user', None)
@@ -292,7 +292,7 @@ def unlock_account(request):
 
 
 @api_view(['POST'])
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def add_inventory_item(request):
     try:
         data = request.data
@@ -317,7 +317,7 @@ def add_inventory_item(request):
 
 
 @api_view(['PUT'])
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def update_inventory_item(request, item_id):
     data = request.data
     
@@ -338,7 +338,7 @@ def update_inventory_item(request, item_id):
 
 
 @api_view(['GET'])
-@permission_classes[IsPharmacyManager, IsPharmacist]
+@permission_classes([IsPharmacyManager, IsPharmacist])
 def prescription_activity_log(request):
     logs = PrescriptionActivityLog.objects.all().order_by('-created_at')
     log_data = [{
@@ -355,7 +355,7 @@ def prescription_activity_log(request):
 
 
 @api_view(['GET'])
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def check_inventory(request):
     
     inventory_items = Inventory.objects.all()
@@ -504,7 +504,7 @@ def pick_up_prescription(request):
 
 @login_required
 @api_view(['GET', 'POST'])
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def order_medicine(request):
     if request.method == 'POST':
         form = OrderInformationForm(request.POST)
@@ -518,6 +518,6 @@ def order_medicine(request):
 
 
 @login_required
-@permission_classes[IsPharmacyManager]
+@permission_classes([IsPharmacyManager])
 def order_success(request):
     return render(request, 'users/order-success.html')
