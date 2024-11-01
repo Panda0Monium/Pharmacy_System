@@ -81,6 +81,14 @@
                 Prescriptions
               </a>
             </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'staff' %}nav-link-active{% endif %}"
+                href="{% url 'staff' %}"
+              >
+                Inventory
+              </a>
+            </li>
           </ul>
         </nav>
         <main class="col-md-9 main-content">
