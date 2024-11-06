@@ -47,7 +47,7 @@ urlpatterns = [
     path('prescription/pick_up/', views.pick_up_prescription, name='pick_up_prescription'),
     path('prescription-activity-log/', views.prescription_activity_log, name='prescription_activity_log'),
     path('inventory/', views.check_inventory, name='check_inventory'),
-    path('inventory/add_inventory_item', views.add_inventory_item, name='add_inventory')
+    path('inventory/add_inventory_item', views.add_inventory_item, name='add_inventory'),
     path('order-medicine/', views.order_medicine, name='order_medicine'),
     path('order-success/', views.order_success, name='order_success'),
 ]
