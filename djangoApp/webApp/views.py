@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
 
-from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm
+from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm
 from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation
 
 from django.http import JsonResponse
@@ -170,6 +170,10 @@ def update_patient(request, patient_id):
         if form.is_valid():
             form.save()
             return redirect('patient')
+<<<<<<< djangoApp/webApp/views.py
+            #return Response({"message": "Patient updated successfully"}, status=status.HTTP_200_OK)
+=======
+>>>>>>> djangoApp/webApp/views.py
     
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
@@ -282,28 +286,32 @@ def unlock_account(request):
         return render(request, 'users/unlock.html')    
 
 
-@api_view(['POST'])
+@api_view(['POST','GET'])
 def add_inventory_item(request):
-    try:
-        data = request.data
-        medicine = data['medicine']
-        amount = data['amount']
-        expiration_date = data['expiration_date']
-        
-        inventory_item = Inventory(
-            medicine=medicine,
-            amount=amount,
-            expiration_date=expiration_date
-        )
-        inventory_item.save()
-        
-        return Response({
-            'message': 'Inventory item added successfully!',
-            'inventory_item_id': inventory_item.id
-        }, status=status.HTTP_201_CREATED)
-    
-    except Exception as e:
-        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+    if request.method == 'POST':
+        try:
+            data = request.data
+            medicine = data['medicine']
+            amount = data['amount']
+            expiration_date = data['expiration_date']
+
+            inventory_item = Inventory(
+                medicine=medicine,
+                amount=amount,
+                expiration_date=expiration_date
+            )
+            inventory_item.save()
+
+            #return Response({
+            #    'message': 'Inventory item added successfully!',
+            #    'inventory_item_id': inventory_item.id
+            #}, status=status.HTTP_201_CREATED)
+            return redirect('check_inventory')
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+    else:
+        form = InventoryForm()
+        return render(request, 'webApp/add_inventory.html', {'form': form})
 
 
 @api_view(['PUT'])
@@ -311,7 +319,7 @@ def update_inventory_item(request, item_id):
     data = request.data
     
     try:
-        inventory_item = get_object_or_404(Inventory, id=item_id)
+        #inventory_item = get_object_or_404(Inventory, id=item_id)
         inventory_item.medicine = data['medicine']
         inventory_item.amount = data['amount']
         inventory_item.expiration_date = data['expiration_date']
@@ -352,7 +360,7 @@ def check_inventory(request):
         "expiration_date": item.expiration_date
     } for item in inventory_items]
 
-    return Response({"inventory": inventory_data}, status=status.HTTP_200_OK)
+    return render(request,"webApp/inventory.html",context={'inventory':inventory_data})
 
 
 @api_view(['POST'])
@@ -400,6 +408,10 @@ def new_prescription(request):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+<<<<<<< djangoApp/webApp/views.py
+
+=======
+>>>>>>> djangoApp/webApp/views.py
 @api_view (['POST'])
 def update_medication_amount(request):
     if request.method == 'POST':
@@ -487,6 +499,9 @@ def pick_up_prescription(request):
         
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=400)
+<<<<<<< djangoApp/webApp/views.py
+
+=======
         
 
 @login_required
@@ -506,3 +521,4 @@ def order_medicine(request):
 @login_required
 def order_success(request):
     return render(request, 'users/order-success.html')
+>>>>>>> djangoApp/webApp/views.py

@@ -3,7 +3,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django import forms
 
 
-from webApp.models import User, Patient, UserType, OrderInformation
+from webApp.models import User, Patient, UserType, OrderInformation, Inventory
 
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import check_password
@@ -18,6 +18,10 @@ class UserRegisterForm(UserCreationForm):
         model = User
         fields = ['username','email','password1','password2','user_type','phone_number']
 
+class InventoryForm(forms.ModelForm):
+    class Meta:
+        model = Inventory
+        fields = '__all__'
 
 class PatientForm(forms.ModelForm):
     class Meta:
