@@ -15,7 +15,9 @@
         <tr>
           <td>{{ item.medicine }}</td>
           <td>{{ item.amount }}</td>
-          <td>{{ item.expiration_date }}</td>
+          <td class="{% if item.expiration_date < today %}bg-danger text-white{% endif %}">
+            {{ item.expiration_date }}
+          </td>
 
         </tr>
         {% empty %}
@@ -24,7 +26,12 @@
         </tr>
         {% endfor %}
       </tbody>
-      <a href="{% url 'add_inventory'  %}" class="btn btn-sm">Add </a>
+      <div>
+        <a href="{% url 'add_inventory'  %}" class="btn btn-sm mb-1 mt-1">Add new medicine</a>
+      </div>
+      <div>
+        <a href="{% url 'remove_expired_medicine' %}" class="btn btn-sm mb-1 mt-1">Remove expired medicine</a>
+      </div>
     </table>
   </div>
 {% endblock %}
