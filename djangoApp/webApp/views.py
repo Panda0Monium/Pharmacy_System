@@ -6,62 +6,79 @@ from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
 
-from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, InventoryForm
+from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm
 from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation
-from rest_framework.permissions import IsAuthenticated
 
-from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from .forms import PasswordResetForm
-
-
-#def is_pharmacist_or_manager(user):
-#   return user.user_type == UserType.OWNER or user.is_staff
-
-
-#def test_api(request):
-#    return JsonResponse({'message': 'Django and Next.js are connected!'})
 
 
 @api_view(['GET'])
 def home(request):
 
-    return render(request, 'webApp/home.html')
+    #return render(request, 'webApp/home.html')
     expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
 
-    context = {
+    expired = {
         'expired_medications': expired_medications
     }
     
-    return render(request, 'webApp/home.html', context)
+    return render(request, 'webApp/home.html', expired)
+
+
 def about(request):
     return render(request, 'webApp/about.html')
+
+
 def profile(request):
     return render(request, 'users/profile.html')
+
+
 def dashboard(request):
-    return render(request, 'users/dashboard.html')
+    # expired medication alert
+    expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
+
+    # medications close to expiring alert
+    today = date.today()
+    thirty_days_from_today = today + timedelta(days=30)
+    expiring_medications = Inventory.objects.filter(expiration_date__gte=today, expiration_date__lt=thirty_days_from_today)
+
+    # low stock alert
+    inventory = Inventory.objects.filter(amount__lt=10)
+
+    # variable to pass through alert information
+    context = {
+        'expired_medications': expired_medications,
+        'expiring_soon': expiring_medications,
+        'low_stock': inventory
+    }
+    
+    return render(request, 'users/dashboard.html', context)
+
+
 def patient(request):
     patients = Patient.objects.all() 
     return render(request, 'users/patient.html', {'patients': patients}) 
 
+
 def staff(request):
     staff_members = User.objects.all() 
     return render(request, 'users/staff.html', {'staff_members': staff_members}) 
+
 
 @login_required
 def confirm_delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
 
+
 @login_required
 def confirm_delete_staff(request, user_id):
     user = get_object_or_404(User, id=user_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
     
-
-
 
 @login_required
 def register(request):
@@ -102,6 +119,7 @@ def password_reset(request):
     
     return render(request, 'users/password_reset.html', {'form': form})
 
+
 # @api_view(['GET'])
 # def home(request):
 #     return Response({
@@ -114,6 +132,7 @@ def password_reset(request):
 #     return Response({
 #         "message": "Welcome to the Pharmacy Management System Dashboard"
 #     }, status=status.HTTP_200_OK)
+
 
 @api_view(['GET', 'POST'])
 @login_required
@@ -142,9 +161,6 @@ def create_patient(request):
         return render(request, 'users/create-patient.html', {'form': form})
 
 
-
-
-
 @api_view(['GET', 'POST'])
 def update_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -154,13 +170,13 @@ def update_patient(request, patient_id):
         if form.is_valid():
             form.save()
             return redirect('patient')
+<<<<<<< djangoApp/webApp/views.py
             #return Response({"message": "Patient updated successfully"}, status=status.HTTP_200_OK)
+=======
+>>>>>>> djangoApp/webApp/views.py
     
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
-
-
-
 
 
 @api_view(['POST', 'DELETE'])
@@ -197,10 +213,6 @@ def select_patient(request, patient_id):
 
 @api_view(['GET', 'POST'])
 def create_pharmacy_staff(request):
-    # if request.user.user_type != UserType.OWNER:
-    #     messages.error(request, "Only pharmacy managers can create staff accounts.")
-    #     return redirect('staff')
-
     if request.method == 'POST':
         form = PharmacyStaffForm(request.POST)
         if form.is_valid():
@@ -242,6 +254,7 @@ def delete_pharmacy_staff(request, staff_id):
         return redirect('staff')
 
     return render(request, 'users/delete-pharmacy-staff.html', {'staff': staff})
+
 
 @login_required
 @api_view(['POST'])
@@ -395,7 +408,10 @@ def new_prescription(request):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+<<<<<<< djangoApp/webApp/views.py
 
+=======
+>>>>>>> djangoApp/webApp/views.py
 @api_view (['POST'])
 def update_medication_amount(request):
     if request.method == 'POST':
@@ -414,7 +430,8 @@ def update_medication_amount(request):
             
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+
+
 @api_view(['POST'])
 def fill_prescription(request):
     if request.method == 'POST':
@@ -482,4 +499,26 @@ def pick_up_prescription(request):
         
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=400)
+<<<<<<< djangoApp/webApp/views.py
 
+=======
+        
+
+@login_required
+@api_view(['GET', 'POST'])
+def order_medicine(request):
+    if request.method == 'POST':
+        form = OrderInformationForm(request.POST)
+        if form.is_valid():
+            return redirect('order_success') 
+
+    else:
+        form = OrderInformationForm()
+
+    return render(request, 'users/order-medicine.html', {'form': form})
+
+
+@login_required
+def order_success(request):
+    return render(request, 'users/order-success.html')
+>>>>>>> djangoApp/webApp/views.py

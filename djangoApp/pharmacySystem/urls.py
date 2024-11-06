@@ -34,8 +34,8 @@ urlpatterns = [
     path('staff/', views.staff, name='staff'),
     path('patient/create/', views.create_patient, name='create_patient'),
     path('staff/create/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
-    path('staff/update/', views.update_pharmacy_staff, name='update_pharmacy_staff'),
-    path('staff/delete/', views.delete_pharmacy_staff, name='delete_pharmacy_staff'),
+    path('staff/update/<int:staff_id>/', views.update_pharmacy_staff, name='update_pharmacy_staff'),
+    path('staff/delete/<int:staff_id>/', views.delete_pharmacy_staff, name='delete_pharmacy_staff'),
     path('patient/delete/<int:patient_id>/', views.delete_patient, name='delete_patient'),
     path('patient/confirm-delete-patient/<int:patient_id>/', views.confirm_delete_patient, name='confirm_delete_patient'),
     path('patient/update/<int:patient_id>', views.update_patient, name='update_patient'),   
@@ -48,4 +48,6 @@ urlpatterns = [
     path('prescription-activity-log/', views.prescription_activity_log, name='prescription_activity_log'),
     path('inventory/', views.check_inventory, name='check_inventory'),
     path('inventory/add_inventory_item', views.add_inventory_item, name='add_inventory')
+    path('order-medicine/', views.order_medicine, name='order_medicine'),
+    path('order-success/', views.order_success, name='order_success'),
 ]
