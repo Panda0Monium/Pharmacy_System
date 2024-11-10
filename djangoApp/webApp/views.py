@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
+from django.utils import timezone
 from django.views.generic import ListView
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -525,3 +526,33 @@ class TransactionListView(ListView):
     model =  Transaction
     context_object_name = 'transactions'
     ordering = ["-created_at"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        # Filter to include only inventory-related transactions
+        filter_inventory = self.request.GET.get('filter_inventory') == 'on'
+        if filter_inventory:
+            queryset = queryset.filter(transaction_type__startswith="inventory_")
+
+        # Handle date range filtering
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+
+        if start_date:
+            try:
+                start_date = datetime.strptime(start_date, '%Y-%m-%d')
+                queryset = queryset.filter(created_at__gte=start_date)
+            except ValueError:
+                pass  # Handle invalid date format if necessary
+
+        if end_date:
+            try:
+                end_date = datetime.strptime(end_date, '%Y-%m-%d')
+                # Set end_date to the end of the day to include all transactions on that day
+                end_date = timezone.make_aware(end_date).replace(hour=23, minute=59, second=59)
+                queryset = queryset.filter(created_at__lte=end_date)
+            except ValueError:
+                pass  # Handle invalid date format if necessary
+
+        return queryset

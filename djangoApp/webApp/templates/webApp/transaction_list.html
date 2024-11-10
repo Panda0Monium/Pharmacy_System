@@ -2,6 +2,27 @@
 
   <div class="container">
     <h1>Transactions</h1>
+        <!-- Date Range Form for Filtering -->
+    <form method="get" class="form-inline mb-3">
+        <div class="form-group mr-2">
+            <label for="start_date">Start Date:</label>
+            <input type="date" id="start_date" name="start_date" class="form-control"
+                   value="{{ request.GET.start_date }}">
+        </div>
+        <div class="form-group mr-2">
+            <label for="end_date">End Date:</label>
+            <input type="date" id="end_date" name="end_date" class="form-control"
+                   value="{{ request.GET.end_date }}">
+        </div>
+        <!--Inventory filter-->
+        <div class="form-group form-check mr-2">
+            <input type="checkbox" id="filter_inventory" name="filter_inventory"
+                   class="form-check-input"
+                   {% if request.GET.filter_inventory == 'on' %}checked{% endif %}>
+            <label for="filter_inventory" class="form-check-label">Show only Inventory transactions</label>
+        </div>
+        <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
     <table class="table table-striped">
       <thead>
         <tr>
