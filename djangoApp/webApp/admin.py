@@ -1,5 +1,5 @@
 from django.contrib import admin
-from webApp.models import User
+from webApp.models import User, Transaction
 from django.contrib.auth.admin import UserAdmin
 
 class UserAdmin(admin.ModelAdmin):
@@ -22,3 +22,7 @@ class UserAdmin(admin.ModelAdmin):
     )
 
 admin.site.register(User, UserAdmin)
+
+@admin.register(Transaction)
+class TransactionAdmin(admin.ModelAdmin):
+    list_display = ('transaction_type', 'details','created_at')
