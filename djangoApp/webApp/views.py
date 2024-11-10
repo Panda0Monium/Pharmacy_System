@@ -65,8 +65,7 @@ def patient(request):
 
 def staff(request):
     staff_members = User.objects.all() 
-    return render(request, 'users/staff.html', {'staff_members': staff_members}) 
-
+    return render(request, 'users/staff.html', {'staff_members': staff_members})
 
 @login_required
 def confirm_delete_patient(request, patient_id):
@@ -78,7 +77,17 @@ def confirm_delete_patient(request, patient_id):
 def confirm_delete_staff(request, user_id):
     user = get_object_or_404(User, id=user_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
-    
+
+def delete_expired_items(request):
+    expired_medicine  = Inventory.objects.filter(expiration_date__lt= date.today())
+    message = "The following expired medicines have been removed: "
+    em_names = []
+    for inventory_item in expired_medicine:
+        em_names.append(inventory_item.medicine)
+        inventory_item.delete()
+    message = message + ','.join(em_names)
+    messages.success(request,message)
+    return redirect('check_inventory')
 
 @login_required
 def register(request):
@@ -170,11 +179,7 @@ def update_patient(request, patient_id):
         if form.is_valid():
             form.save()
             return redirect('patient')
-<<<<<<< djangoApp/webApp/views.py
-            #return Response({"message": "Patient updated successfully"}, status=status.HTTP_200_OK)
-=======
->>>>>>> djangoApp/webApp/views.py
-    
+
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
 
@@ -359,8 +364,8 @@ def check_inventory(request):
         "amount": item.amount,
         "expiration_date": item.expiration_date
     } for item in inventory_items]
-
-    return render(request,"webApp/inventory.html",context={'inventory':inventory_data})
+    context = {'inventory': inventory_data, 'today' : date.today()}
+    return render(request,"webApp/inventory.html",context=context)
 
 
 @api_view(['POST'])
@@ -407,11 +412,6 @@ def new_prescription(request):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-
-<<<<<<< djangoApp/webApp/views.py
-
-=======
->>>>>>> djangoApp/webApp/views.py
 @api_view (['POST'])
 def update_medication_amount(request):
     if request.method == 'POST':
@@ -499,10 +499,6 @@ def pick_up_prescription(request):
         
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=400)
-<<<<<<< djangoApp/webApp/views.py
-
-=======
-        
 
 @login_required
 @api_view(['GET', 'POST'])
@@ -521,4 +517,3 @@ def order_medicine(request):
 @login_required
 def order_success(request):
     return render(request, 'users/order-success.html')
->>>>>>> djangoApp/webApp/views.py
