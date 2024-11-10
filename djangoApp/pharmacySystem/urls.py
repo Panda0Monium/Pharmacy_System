@@ -51,4 +51,5 @@ urlpatterns = [
     path('inventory/remove_expired_items', views.delete_expired_items, name='remove_expired_medicine'),
     path('order-medicine/', views.order_medicine, name='order_medicine'),
     path('order-success/', views.order_success, name='order_success'),
+    path('transactions/', views.TransactionListView.as_view(), name='list_transactions'),
 ]

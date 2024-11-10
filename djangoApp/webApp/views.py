@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
+from django.views.generic import ListView
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
@@ -8,7 +9,7 @@ from datetime import datetime
 
 from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm
 from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, \
-    OrderInformation, TransactionType
+    OrderInformation, TransactionType, Transaction
 
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
@@ -519,3 +520,8 @@ def order_medicine(request):
 @login_required
 def order_success(request):
     return render(request, 'users/order-success.html')
+
+class TransactionListView(ListView):
+    model =  Transaction
+    context_object_name = 'transactions'
+    ordering = ["-created_at"]

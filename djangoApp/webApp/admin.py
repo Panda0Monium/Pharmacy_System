@@ -1,6 +1,7 @@
 from django.contrib import admin
+
 from webApp.models import User, Transaction
-from django.contrib.auth.admin import UserAdmin
+
 
 class UserAdmin(admin.ModelAdmin):
     # List the fields you want to display in the admin
@@ -21,8 +22,11 @@ class UserAdmin(admin.ModelAdmin):
         'last_login',
     )
 
+
 admin.site.register(User, UserAdmin)
+
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
-    list_display = ('transaction_type', 'details','created_at')
+    list_display = ('transaction_type', 'details', 'created_at')
+    list_filter = ('transaction_type',)
