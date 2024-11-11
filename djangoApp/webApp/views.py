@@ -18,6 +18,8 @@ from datetime import date, datetime, timedelta
 from .forms import PasswordResetForm
 from .utils import add_transaction
 
+from .utils import is_user
+
 
 @api_view(['GET'])
 def home(request):
@@ -61,7 +63,7 @@ def dashboard(request):
     
     return render(request, 'users/dashboard.html', context)
 
-
+@is_user({UserType.OWNER,UserType.STAFF})
 def patient(request):
     patients = Patient.objects.all() 
     return render(request, 'users/patient.html', {'patients': patients}) 
@@ -358,7 +360,7 @@ def prescription_activity_log(request):
 
     return Response({"logs": log_data}, status=status.HTTP_200_OK)
 
-
+@is_user({UserType.OWNER})
 @api_view(['GET'])
 def check_inventory(request):
     inventory_items = Inventory.objects.all()
