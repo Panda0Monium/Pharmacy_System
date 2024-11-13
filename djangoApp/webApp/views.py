@@ -16,6 +16,7 @@ from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
 from datetime import date, datetime, timedelta
 from .forms import PasswordResetForm
+from .utils import is_user
 from .utils import add_transaction
 
 
@@ -61,7 +62,7 @@ def dashboard(request):
     
     return render(request, 'users/dashboard.html', context)
 
-
+@is_user({UserType.OWNER,UserType.STAFF})
 def patient(request):
     patients = Patient.objects.all() 
     return render(request, 'users/patient.html', {'patients': patients}) 
@@ -358,7 +359,7 @@ def prescription_activity_log(request):
 
     return Response({"logs": log_data}, status=status.HTTP_200_OK)
 
-
+@is_user({UserType.OWNER})
 @api_view(['GET'])
 def check_inventory(request):
     inventory_items = Inventory.objects.all()
