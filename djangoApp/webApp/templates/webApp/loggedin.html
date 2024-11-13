@@ -37,11 +37,10 @@
                 {% csrf_token %}
                 <button type="submit" class="btn">Logout</button>
               </form>
-            {% endif %}
-            </div>
-             
+              {% endif %}
             </div>
           </div>
+        </div>
       </nav>
     </header>
 
@@ -75,8 +74,8 @@
             </li>
             <li class="nav-item">
               <a
-                class="nav-link {% if request.resolver_match.url_name == 'staff' %}nav-link-active{% endif %}"
-                href="{% url 'staff' %}"
+                class="nav-link {% if request.resolver_match.url_name == 'prescription' %}nav-link-active{% endif %}"
+                href="{% url 'prescription' %}"
               >
                 Prescriptions
               </a>

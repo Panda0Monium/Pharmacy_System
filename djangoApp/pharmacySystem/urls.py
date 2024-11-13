@@ -32,6 +32,7 @@ urlpatterns = [
     path('dashboard/', views.dashboard, name='dashboard'),
     path('patient/', views.patient, name='patient'),
     path('staff/', views.staff, name='staff'),
+    path('prescriptions/', views.prescription, name='prescription'),
     path('patient/create/', views.create_patient, name='create_patient'),
     path('staff/create/', views.create_pharmacy_staff, name='create_pharmacy_staff'),
     path('staff/update/', views.update_pharmacy_staff, name='update_pharmacy_staff'),
@@ -42,8 +43,7 @@ urlpatterns = [
     path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
     path('unlock_account/',views.unlock_account, name='unlock_account'),
     path('prescription/new/', views.new_prescription, name='new_prescription'),
-    path('prescription/update_amount/', views.update_medication_amount, name='update_medication_amount'),
-    path('prescription/fill_prescription/', views.fill_prescription, name='fill_prescription'),
-    path('prescription/pick_up/', views.pick_up_prescription, name='pick_up_prescription'),
-
+    path('prescription/update/<str:prescription_number>', views.update_medication_amount, name='update_medication_amount'),
+    path('prescription/fill/<str:prescription_number>', views.fill_prescription, name='fill_prescription'),
+    path('prescription/pickup/<str:prescription_number>', views.pick_up_prescription, name='pick_up_prescription'),
 ]
