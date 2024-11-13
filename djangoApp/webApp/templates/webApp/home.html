@@ -1,16 +1,17 @@
 {% extends "webApp/base.html" %} 
 {% block content %}
 
-<!-- Alert for expired medications -->
-{% if expired_medications %}
-<div class="alert alert-warning" role="alert">
-  <h4 class="alert-heading">Expired Medications Alert</h4>
-  <p>The following medications have expired:</p>
-  <ul>
-    {% for med in expired_medications %}
-    <li>{{ med.medicine }} - Expired on {{ med.expiration_date }}</li>
-    {% endfor %}
-  </ul>
-</div>
-{% endif %}
-{% endblock %}
+<!-- Existing content rendering posts -->
+{% for post in posts %}
+<article class="media content-section">
+  <div class="media-body">
+    <div class="article-metadata">
+      <a class="mr-2" href="#">{{ post.author }}</a>
+      <small class="text-muted">{{ post.date_posted|date:"F d, Y" }}</small>
+    </div>
+    <h2><a class="article-title" href="#">{{ post.title }}</a></h2>
+    <p class="article-content">{{ post.content }}</p>
+  </div>
+</article>
+{% endfor %} 
+{% endblock content %}

@@ -184,7 +184,6 @@ def update_patient(request, patient_id):
         if form.is_valid():
             form.save()
             return redirect('patient')
-
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
 
@@ -366,7 +365,8 @@ def check_inventory(request):
     inventory_data = [{
         "medicine": item.medicine,
         "amount": item.amount,
-        "expiration_date": item.expiration_date
+        "expiration_date": item.expiration_date,
+        "id": item.id
     } for item in inventory_items]
     context = {'inventory': inventory_data, 'today' : date.today()}
     return render(request,"webApp/inventory.html",context=context)
@@ -522,6 +522,34 @@ def order_medicine(request):
 def order_success(request):
     return render(request, 'users/order-success.html')
 
+@login_required
+@api_view(['POST','GET'])
+def add_to_cart(request, item_id):
+    if request.method == 'POST':
+        data = request.data
+        form = OrderInformationForm(request.POST)
+        
+        inventory = get_object_or_404(Inventory, id=item_id)
+
+        item = OrderInformation(
+            product_name=data['product_name'],
+            product_id=inventory,
+            product_amount=data['product_amount'],
+            product_quantity=data['product_quantity'],
+            prescription_type=data['prescription_type']
+        )
+        item.save()
+
+        if form.is_valid():
+            return redirect('item_added_success')
+
+    else:
+        form = OrderInformationForm()
+        return render(request, 'webApp/add-to-cart.html', {'form': form})
+    
+@login_required
+def item_added_success(request):
+    return render(request, 'webApp/item-added-success.html')
 
 class TransactionListView(ListView):
     model =  Transaction
