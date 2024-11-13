@@ -50,4 +50,6 @@ urlpatterns = [
     path('inventory/add_inventory_item', views.add_inventory_item, name='add_inventory'),
     path('order-medicine/', views.order_medicine, name='order_medicine'),
     path('order-success/', views.order_success, name='order_success'),
+    path('add-to-cart/<int:item_id>/', views.add_to_cart, name='add_to_cart'),
+    path('item-added-success/', views.item_added_success, name='item_added_success'),
 ]

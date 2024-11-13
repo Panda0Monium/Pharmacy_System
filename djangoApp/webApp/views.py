@@ -170,10 +170,7 @@ def update_patient(request, patient_id):
         if form.is_valid():
             form.save()
             return redirect('patient')
-<<<<<<< djangoApp/webApp/views.py
             #return Response({"message": "Patient updated successfully"}, status=status.HTTP_200_OK)
-=======
->>>>>>> djangoApp/webApp/views.py
     
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
@@ -319,7 +316,7 @@ def update_inventory_item(request, item_id):
     data = request.data
     
     try:
-        #inventory_item = get_object_or_404(Inventory, id=item_id)
+        inventory_item = get_object_or_404(Inventory, id=item_id)
         inventory_item.medicine = data['medicine']
         inventory_item.amount = data['amount']
         inventory_item.expiration_date = data['expiration_date']
@@ -357,7 +354,8 @@ def check_inventory(request):
     inventory_data = [{
         "medicine": item.medicine,
         "amount": item.amount,
-        "expiration_date": item.expiration_date
+        "expiration_date": item.expiration_date,
+        "id": item.id
     } for item in inventory_items]
 
     return render(request,"webApp/inventory.html",context={'inventory':inventory_data})
@@ -408,10 +406,6 @@ def new_prescription(request):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-<<<<<<< djangoApp/webApp/views.py
-
-=======
->>>>>>> djangoApp/webApp/views.py
 @api_view (['POST'])
 def update_medication_amount(request):
     if request.method == 'POST':
@@ -499,10 +493,6 @@ def pick_up_prescription(request):
         
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=400)
-<<<<<<< djangoApp/webApp/views.py
-
-=======
-        
 
 @login_required
 @api_view(['GET', 'POST'])
@@ -521,4 +511,32 @@ def order_medicine(request):
 @login_required
 def order_success(request):
     return render(request, 'users/order-success.html')
->>>>>>> djangoApp/webApp/views.py
+
+@login_required
+@api_view(['POST','GET'])
+def add_to_cart(request, item_id):
+    if request.method == 'POST':
+        data = request.data
+        form = OrderInformationForm(request.POST)
+        
+        inventory = get_object_or_404(Inventory, id=item_id)
+
+        item = OrderInformation(
+            product_name=data['product_name'],
+            product_id=inventory,
+            product_amount=data['product_amount'],
+            product_quantity=data['product_quantity'],
+            prescription_type=data['prescription_type']
+        )
+        item.save()
+
+        if form.is_valid():
+            return redirect('item_added_success')
+
+    else:
+        form = OrderInformationForm()
+        return render(request, 'webApp/add-to-cart.html', {'form': form})
+    
+@login_required
+def item_added_success(request):
+    return render(request, 'webApp/item-added-success.html')

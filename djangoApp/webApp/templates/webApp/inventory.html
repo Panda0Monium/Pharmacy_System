@@ -8,6 +8,7 @@
           <th>Medicine</th>
           <th>Amount</th>
           <th>Expiration Date</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -16,7 +17,11 @@
           <td>{{ item.medicine }}</td>
           <td>{{ item.amount }}</td>
           <td>{{ item.expiration_date }}</td>
-
+          <td>
+            <a href="{% url 'add_to_cart' item.id %}" class="btn btn-sm"
+                >Add to Cart</a
+              >
+          </td>
         </tr>
         {% empty %}
         <tr>
