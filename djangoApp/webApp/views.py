@@ -1,18 +1,22 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
+from django.utils import timezone
+from django.views.generic import ListView
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
 
 from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm
-from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation
+from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, \
+    OrderInformation, TransactionType, Transaction
 
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
 from datetime import date, datetime, timedelta
 from .forms import PasswordResetForm
+from .utils import add_transaction
 
 
 @api_view(['GET'])
@@ -85,6 +89,7 @@ def delete_expired_items(request):
     for inventory_item in expired_medicine:
         em_names.append(inventory_item.medicine)
         inventory_item.delete()
+        add_transaction(TransactionType.INVENTORY_REMOVE, f"{inventory_item} removed from inventory")
     message = message + ','.join(em_names)
     messages.success(request,message)
     return redirect('check_inventory')
@@ -306,7 +311,7 @@ def add_inventory_item(request):
                 expiration_date=expiration_date
             )
             inventory_item.save()
-
+            add_transaction(TransactionType.INVENTORY_ADD,f"New inventory item {inventory_item} added")
             #return Response({
             #    'message': 'Inventory item added successfully!',
             #    'inventory_item_id': inventory_item.id
@@ -324,12 +329,12 @@ def update_inventory_item(request, item_id):
     data = request.data
     
     try:
-        #inventory_item = get_object_or_404(Inventory, id=item_id)
+        inventory_item = get_object_or_404(Inventory, id=item_id)
         inventory_item.medicine = data['medicine']
         inventory_item.amount = data['amount']
         inventory_item.expiration_date = data['expiration_date']
         inventory_item.save()
-
+        add_transaction(TransactionType.INVENTORY_UPDATE, f"Inventory item updated {inventory_item}")
         return Response({
             'message': 'Inventory item updated successfully!',
             'inventory_item_id': inventory_item.id
@@ -357,7 +362,6 @@ def prescription_activity_log(request):
 
 @api_view(['GET'])
 def check_inventory(request):
-    
     inventory_items = Inventory.objects.all()
     inventory_data = [{
         "medicine": item.medicine,
@@ -517,3 +521,38 @@ def order_medicine(request):
 @login_required
 def order_success(request):
     return render(request, 'users/order-success.html')
+
+class TransactionListView(ListView):
+    model =  Transaction
+    context_object_name = 'transactions'
+    ordering = ["-created_at"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        # Filter to include only inventory-related transactions
+        filter_inventory = self.request.GET.get('filter_inventory') == 'on'
+        if filter_inventory:
+            queryset = queryset.filter(transaction_type__startswith="inventory_")
+
+        # Handle date range filtering
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+
+        if start_date:
+            try:
+                start_date = datetime.strptime(start_date, '%Y-%m-%d')
+                queryset = queryset.filter(created_at__gte=start_date)
+            except ValueError:
+                pass  # Handle invalid date format if necessary
+
+        if end_date:
+            try:
+                end_date = datetime.strptime(end_date, '%Y-%m-%d')
+                # Set end_date to the end of the day to include all transactions on that day
+                end_date = timezone.make_aware(end_date).replace(hour=23, minute=59, second=59)
+                queryset = queryset.filter(created_at__lte=end_date)
+            except ValueError:
+                pass  # Handle invalid date format if necessary
+
+        return queryset

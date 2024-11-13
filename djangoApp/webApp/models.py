@@ -95,6 +95,20 @@ class OrderInformation(models.Model):
         verbose_name = "Order Information"
         verbose_name_plural = "Order Information"
 
+class TransactionType(models.TextChoices):
+        LOGIN = 'login'
+        LOGOUT = 'logout'
+        LOGIN_FAIL = 'login_fail'
+        PURCHASE = 'purchase'
+        INVENTORY_ADD = 'inventory_add'
+        INVENTORY_REMOVE = 'inventory_remove'
+        INVENTORY_UPDATE = 'inventory_update'
+
+class Transaction(models.Model):
+    transaction_type = models.CharField(max_length=40, choices=TransactionType.choices)
+    details = models.CharField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+
 
 class PrescriptionActivityLog(models.Model):
     pharmacist_name = models.CharField(max_length=100)
