@@ -48,8 +48,10 @@ urlpatterns = [
     path('prescription-activity-log/', views.prescription_activity_log, name='prescription_activity_log'),
     path('inventory/', views.check_inventory, name='check_inventory'),
     path('inventory/add_inventory_item', views.add_inventory_item, name='add_inventory'),
+    path('inventory/remove_expired_items', views.delete_expired_items, name='remove_expired_medicine'),
     path('order-medicine/', views.order_medicine, name='order_medicine'),
     path('order-success/', views.order_success, name='order_success'),
     path('add-to-cart/<int:item_id>/', views.add_to_cart, name='add_to_cart'),
     path('item-added-success/', views.item_added_success, name='item_added_success'),
+    path('transactions/', views.TransactionListView.as_view(), name='list_transactions'),
 ]

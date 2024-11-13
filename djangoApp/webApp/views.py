@@ -1,18 +1,22 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render, redirect
+from django.utils import timezone
+from django.views.generic import ListView
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
 
 from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm
-from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation
+from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, \
+    OrderInformation, TransactionType, Transaction
 
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
 from datetime import date, datetime, timedelta
 from .forms import PasswordResetForm
+from .utils import add_transaction
 
 
 @api_view(['GET'])
@@ -65,8 +69,7 @@ def patient(request):
 
 def staff(request):
     staff_members = User.objects.all() 
-    return render(request, 'users/staff.html', {'staff_members': staff_members}) 
-
+    return render(request, 'users/staff.html', {'staff_members': staff_members})
 
 @login_required
 def confirm_delete_patient(request, patient_id):
@@ -78,7 +81,18 @@ def confirm_delete_patient(request, patient_id):
 def confirm_delete_staff(request, user_id):
     user = get_object_or_404(User, id=user_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
-    
+
+def delete_expired_items(request):
+    expired_medicine  = Inventory.objects.filter(expiration_date__lt= date.today())
+    message = "The following expired medicines have been removed: "
+    em_names = []
+    for inventory_item in expired_medicine:
+        em_names.append(inventory_item.medicine)
+        inventory_item.delete()
+        add_transaction(TransactionType.INVENTORY_REMOVE, f"{inventory_item} removed from inventory")
+    message = message + ','.join(em_names)
+    messages.success(request,message)
+    return redirect('check_inventory')
 
 @login_required
 def register(request):
@@ -170,8 +184,6 @@ def update_patient(request, patient_id):
         if form.is_valid():
             form.save()
             return redirect('patient')
-            #return Response({"message": "Patient updated successfully"}, status=status.HTTP_200_OK)
-    
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
 
@@ -298,7 +310,7 @@ def add_inventory_item(request):
                 expiration_date=expiration_date
             )
             inventory_item.save()
-
+            add_transaction(TransactionType.INVENTORY_ADD,f"New inventory item {inventory_item} added")
             #return Response({
             #    'message': 'Inventory item added successfully!',
             #    'inventory_item_id': inventory_item.id
@@ -321,7 +333,7 @@ def update_inventory_item(request, item_id):
         inventory_item.amount = data['amount']
         inventory_item.expiration_date = data['expiration_date']
         inventory_item.save()
-
+        add_transaction(TransactionType.INVENTORY_UPDATE, f"Inventory item updated {inventory_item}")
         return Response({
             'message': 'Inventory item updated successfully!',
             'inventory_item_id': inventory_item.id
@@ -349,7 +361,6 @@ def prescription_activity_log(request):
 
 @api_view(['GET'])
 def check_inventory(request):
-    
     inventory_items = Inventory.objects.all()
     inventory_data = [{
         "medicine": item.medicine,
@@ -357,8 +368,8 @@ def check_inventory(request):
         "expiration_date": item.expiration_date,
         "id": item.id
     } for item in inventory_items]
-
-    return render(request,"webApp/inventory.html",context={'inventory':inventory_data})
+    context = {'inventory': inventory_data, 'today' : date.today()}
+    return render(request,"webApp/inventory.html",context=context)
 
 
 @api_view(['POST'])
@@ -404,7 +415,6 @@ def new_prescription(request):
         
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
 @api_view (['POST'])
 def update_medication_amount(request):
@@ -540,3 +550,38 @@ def add_to_cart(request, item_id):
 @login_required
 def item_added_success(request):
     return render(request, 'webApp/item-added-success.html')
+
+class TransactionListView(ListView):
+    model =  Transaction
+    context_object_name = 'transactions'
+    ordering = ["-created_at"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        # Filter to include only inventory-related transactions
+        filter_inventory = self.request.GET.get('filter_inventory') == 'on'
+        if filter_inventory:
+            queryset = queryset.filter(transaction_type__startswith="inventory_")
+
+        # Handle date range filtering
+        start_date = self.request.GET.get('start_date')
+        end_date = self.request.GET.get('end_date')
+
+        if start_date:
+            try:
+                start_date = datetime.strptime(start_date, '%Y-%m-%d')
+                queryset = queryset.filter(created_at__gte=start_date)
+            except ValueError:
+                pass  # Handle invalid date format if necessary
+
+        if end_date:
+            try:
+                end_date = datetime.strptime(end_date, '%Y-%m-%d')
+                # Set end_date to the end of the day to include all transactions on that day
+                end_date = timezone.make_aware(end_date).replace(hour=23, minute=59, second=59)
+                queryset = queryset.filter(created_at__lte=end_date)
+            except ValueError:
+                pass  # Handle invalid date format if necessary
+
+        return queryset
