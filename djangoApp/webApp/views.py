@@ -12,7 +12,7 @@ from webApp.models import Patient, User, UserType, Prescription, Inventory, Pres
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
 from datetime import date, datetime, timedelta
-from .forms import PasswordResetForm
+from .forms import PasswordResetForm, UserUpdateForm
 
 
 @api_view(['GET'])
@@ -127,6 +127,20 @@ def password_reset(request):
         form = PasswordResetForm()
     
     return render(request, 'users/password_reset.html', {'form': form})
+
+
+
+@api_view(['GET', 'POST'])
+def update_user(request, id):
+    users = get_object_or_404(User, id=id)
+    if request.method == 'POST':
+        form = UserUpdateForm(request.POST, instance=users)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'User updated successfully')
+            return redirect('profile') 
+    form = UserUpdateForm(instance=users)
+    return render(request, 'users/update-user.html', {'form': form, 'user': users})
 
 
 # @api_view(['GET'])

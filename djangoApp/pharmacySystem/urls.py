@@ -29,6 +29,7 @@ urlpatterns = [
     path('home/', views.home, name='home'),
     path('about/', views.about, name='about'),
     path('profile/', views.profile, name='profile'),
+    path('profile/update/<int:id>/', views.update_user, name='update_user'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('patient/', views.patient, name='patient'),
     path('staff/', views.staff, name='staff'),
