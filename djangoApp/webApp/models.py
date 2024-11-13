@@ -127,3 +127,5 @@ class PrescriptionActivityLog(models.Model):
         verbose_name = "Prescription Activity Log"
         verbose_name_plural = "Prescription Activity Logs"
         ordering = ['created_at']
+
+

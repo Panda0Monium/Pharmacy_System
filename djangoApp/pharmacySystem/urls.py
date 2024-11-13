@@ -52,4 +52,7 @@ urlpatterns = [
     path('order-medicine/', views.order_medicine, name='order_medicine'),
     path('order-success/', views.order_success, name='order_success'),
     path('transactions/', views.TransactionListView.as_view(), name='list_transactions'),
+    path('checkout/', views.checkout, name='checkout'),
+    path('payment/', views.payment, name='payment'),
+    path('payment-success/', views.payment_success, name='payment_success'),
 ]
