@@ -57,4 +57,5 @@ urlpatterns = [
     path('checkout/', views.checkout, name='checkout'),
     path('payment/', views.payment, name='payment'),
     path('payment-success/', views.payment_success, name='payment_success'),
+    path('generate-receipt/', views.generate_receipt, name='generate_receipt'),
 ]
