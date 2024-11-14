@@ -1,0 +1,44 @@
+{% extends "webApp/loggedin.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+  <div class="container mt-5">
+    <h1>Checkout</h1>
+
+    {% if error %}
+      <div class="alert alert-danger">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <!-- Order Details Table -->
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>Product Name</th>
+          <th>Product ID</th>
+          <th>Amount</th>
+          <th>Quantity</th>
+          <th>Prescription Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+          <tr>
+            <td>{{ order.product_name }}</td>
+            <td>{{ order.product_id }}</td>
+            <td>${{ order.product_amount }}</td>
+            <td>{{ order.product_quantity }}</td>
+            <td>{{ order.prescription_type }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Submit Button -->
+    <form method="POST" novalidate>
+      {% csrf_token %}
+      <button type="submit" class="btn btn-submit">Proceed to Payment</button>
+    </form>
+  </div>
+{% endblock %}

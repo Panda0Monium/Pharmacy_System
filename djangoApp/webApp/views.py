@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
 
-from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm
+from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm
 from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, \
     OrderInformation, TransactionType, Transaction
 
@@ -586,3 +586,45 @@ class TransactionListView(ListView):
                 pass  # Handle invalid date format if necessary
 
         return queryset
+
+
+def checkout_page(request):
+    if request.method == 'GET':
+        # Render the checkout HTML page
+        return render(request, 'checkout.html')
+
+
+@api_view(['POST'])
+def checkout_submit(request):
+    signature = request.data.get('signature')
+    if not signature:
+        return Response({"error": "Signature is required for checkout."}, status=status.HTTP_400_BAD_REQUEST)
+
+    # Simulate successful checkout processing
+    return Response({"message": "Checkout successful. Proceeding to payment."}, status=status.HTTP_200_OK)
+
+
+@login_required
+def checkout(request):
+    orders = OrderInformation.objects.all()
+
+    if request.method == 'POST':
+        return redirect('payment') 
+
+    return render(request, 'users/checkout.html', {'orders': orders})
+
+@login_required
+def payment(request):
+    if request.method == 'POST':
+        form = PaymentInformationForm(request.POST)
+        if form.is_valid():
+            return render(request, 'users/payment-success.html') 
+    else:
+        form = PaymentInformationForm()
+
+    return render(request, 'users/payment.html', {'form': form})
+
+
+@login_required
+def payment_success(request):
+    return render(request, 'users/payment-success.html')

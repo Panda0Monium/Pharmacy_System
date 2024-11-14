@@ -2,7 +2,6 @@ from django.contrib.auth.forms import UserCreationForm
 
 from django import forms
 
-
 from webApp.models import User, Patient, UserType, OrderInformation, Inventory
 
 from django.contrib.auth.models import User
@@ -72,3 +71,11 @@ class OrderInformationForm(forms.ModelForm):
     class Meta:
         model = OrderInformation
         fields = ['product_name', 'product_amount', 'product_quantity', 'prescription_type']
+
+
+class PaymentInformationForm(forms.Form):
+    first_name = forms.CharField(max_length=100, label='Cardholder First Name')
+    last_name = forms.CharField(max_length=100, label='Cardholder Last Name')
+    card_number = forms.CharField(max_length=16, label='Card Number', widget=forms.TextInput(attrs={'placeholder': '1234 5678 9012 3456'}))
+    expiration_date = forms.CharField(max_length=5, label='Expiration Date (MM/YY)', widget=forms.TextInput(attrs={'placeholder': 'MM/YY'}))
+    cvv = forms.CharField(max_length=3, label='CVV', widget=forms.TextInput(attrs={'placeholder': '123'}))       
