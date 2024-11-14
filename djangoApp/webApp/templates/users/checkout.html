@@ -5,13 +5,12 @@
   <div class="container mt-5">
     <h1>Checkout</h1>
 
-    {% if error %}
+    {% if form.signature.errors %}
       <div class="alert alert-danger">
-        {{ error }}
+        {{ form.signature.errors.0 }}
       </div>
     {% endif %}
 
-    <!-- Order Details Table -->
     <table class="table table-bordered">
       <thead>
         <tr>
@@ -35,10 +34,20 @@
       </tbody>
     </table>
 
-    <!-- Submit Button -->
+    <h3 class="mt-4">Grand Total: ${{ grand_total }}</h3>
+
     <form method="POST" novalidate>
       {% csrf_token %}
+      <div class="form-group">
+        {{ form.signature.label_tag }}
+        {{ form.signature }}
+        {% if form.signature.errors %}
+          <div class="text-danger">{{ form.signature.errors.0 }}</div>
+        {% endif %}
+      </div>
+
       <button type="submit" class="btn btn-submit">Proceed to Payment</button>
     </form>
   </div>
 {% endblock %}
+

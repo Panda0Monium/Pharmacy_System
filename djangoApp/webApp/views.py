@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
 
-from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm
+from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm, CollectSignatureForm
 from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, \
     OrderInformation, TransactionType, Transaction
 
@@ -597,23 +597,35 @@ class TransactionListView(ListView):
 @login_required
 def checkout(request):
     orders = OrderInformation.objects.all()
-
+    grand_total = sum(order.product_amount * order.product_quantity for order in orders)
+    
     if request.method == 'POST':
-        return redirect('payment') 
+        form = CollectSignatureForm(request.POST)
+        if form.is_valid():
+            return redirect('payment')
+    else:
+        form = CollectSignatureForm()
 
-    return render(request, 'users/checkout.html', {'orders': orders})
+    return render(request, 'users/checkout.html', {
+        'orders': orders,
+        'grand_total': grand_total,
+        'form': form
+    })
 
 
 @login_required
 def payment(request):
+    orders = OrderInformation.objects.all()  
+    grand_total = sum(order.product_amount * order.product_quantity for order in orders)
+
     if request.method == 'POST':
         form = PaymentInformationForm(request.POST)
         if form.is_valid():
-            return render(request, 'users/payment-success.html') 
+            return render(request, 'users/payment-success.html', {'grand_total': grand_total})
     else:
         form = PaymentInformationForm()
 
-    return render(request, 'users/payment.html', {'form': form})
+    return render(request, 'users/payment.html', {'form': form, 'grand_total': grand_total})
 
 
 @login_required

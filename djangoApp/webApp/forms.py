@@ -78,4 +78,17 @@ class PaymentInformationForm(forms.Form):
     last_name = forms.CharField(max_length=100, label='Cardholder Last Name')
     card_number = forms.CharField(max_length=16, label='Card Number', widget=forms.TextInput(attrs={'placeholder': '1234 5678 9012 3456'}))
     expiration_date = forms.CharField(max_length=5, label='Expiration Date (MM/YY)', widget=forms.TextInput(attrs={'placeholder': 'MM/YY'}))
-    cvv = forms.CharField(max_length=3, label='CVV', widget=forms.TextInput(attrs={'placeholder': '123'}))       
+    cvv = forms.CharField(max_length=3, label='CVV', widget=forms.TextInput(attrs={'placeholder': '123'})) 
+
+
+class CollectSignatureForm(forms.Form):
+    signature = forms.CharField(
+        max_length=255,
+        required=True,
+        error_messages={'required': 'This field is required.'},
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter your name as signature'
+        }),
+        label="Please type your signature below:"
+    )
