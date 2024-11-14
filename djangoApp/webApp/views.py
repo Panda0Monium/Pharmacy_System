@@ -359,6 +359,7 @@ def prescription_activity_log(request):
 
     return Response({"logs": log_data}, status=status.HTTP_200_OK)
 
+
 @is_user({UserType.OWNER})
 @api_view(['GET'])
 def check_inventory(request):
@@ -416,6 +417,7 @@ def new_prescription(request):
         
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 @api_view (['POST'])
 def update_medication_amount(request):
@@ -505,6 +507,7 @@ def pick_up_prescription(request):
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=400)
 
+
 @login_required
 @api_view(['GET', 'POST'])
 def order_medicine(request):
@@ -522,6 +525,7 @@ def order_medicine(request):
 @login_required
 def order_success(request):
     return render(request, 'users/order-success.html')
+
 
 @login_required
 @api_view(['POST','GET'])
@@ -548,9 +552,11 @@ def add_to_cart(request, item_id):
         form = OrderInformationForm()
         return render(request, 'webApp/add-to-cart.html', {'form': form})
     
+
 @login_required
 def item_added_success(request):
     return render(request, 'webApp/item-added-success.html')
+
 
 class TransactionListView(ListView):
     model =  Transaction
@@ -588,22 +594,6 @@ class TransactionListView(ListView):
         return queryset
 
 
-def checkout_page(request):
-    if request.method == 'GET':
-        # Render the checkout HTML page
-        return render(request, 'checkout.html')
-
-
-@api_view(['POST'])
-def checkout_submit(request):
-    signature = request.data.get('signature')
-    if not signature:
-        return Response({"error": "Signature is required for checkout."}, status=status.HTTP_400_BAD_REQUEST)
-
-    # Simulate successful checkout processing
-    return Response({"message": "Checkout successful. Proceeding to payment."}, status=status.HTTP_200_OK)
-
-
 @login_required
 def checkout(request):
     orders = OrderInformation.objects.all()
@@ -612,6 +602,7 @@ def checkout(request):
         return redirect('payment') 
 
     return render(request, 'users/checkout.html', {'orders': orders})
+
 
 @login_required
 def payment(request):
