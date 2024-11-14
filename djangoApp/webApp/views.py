@@ -619,3 +619,31 @@ def payment(request):
 @login_required
 def payment_success(request):
     return render(request, 'users/payment-success.html')
+
+
+@login_required
+def generate_receipt(request):
+    orders = OrderInformation.objects.all()
+
+    order_data = []
+    grand_total = 0
+
+    for order in orders:
+        item_total = order.product_amount * order.product_quantity
+        grand_total += item_total
+
+        order_data.append({
+            'product_name': order.product_name,
+            'product_id': order.product_id.id,
+            'product_amount': order.product_amount, 
+            'product_quantity': order.product_quantity,
+            'prescription_type': order.prescription_type,
+            'item_total': item_total
+        })
+
+    context = {
+        'orders': order_data,
+        'grand_total': grand_total
+    }
+
+    return render(request, 'users/generate-receipt.html', context)
