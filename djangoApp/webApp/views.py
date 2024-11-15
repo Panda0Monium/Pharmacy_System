@@ -404,6 +404,33 @@ def new_prescription(request):
         form = PrescriptionForm()
         return render(request, 'users/create-prescription.html', {'form': form})
 
+@api_view(['GET', 'POST'])
+def edit_prescription(request, prescription_number):
+    prescription = get_object_or_404(Prescription, prescription_number=prescription_number)
+
+    if request.method == 'POST':
+        form = PrescriptionForm(request.POST, instance=prescription)
+        if form.is_valid():
+            form.save()
+            return redirect('prescription')
+    else:
+        form = PrescriptionForm(instance=prescription)
+
+    return render(request, 'users/update-prescription.html', {'form': form, 'prescription': prescription})
+
+@api_view(['GET', 'POST', 'DELETE'])
+def delete_prescription(request, prescription_number):
+    try:
+        prescription = get_object_or_404(Prescription, prescription_number=prescription_number)
+        prescription.delete()
+        
+        messages.success(request, "Prescription deleted successfully!")
+        return redirect('prescription') 
+
+    except Exception as e:
+        messages.error(request, f"An error occurred: {str(e)}")
+        return redirect('prescription')
+
 @api_view (['GET', 'POST'])
 def update_medication_amount(request, prescription_number):
     if request.method == 'POST':
@@ -450,89 +477,96 @@ def update_medication_amount(request, prescription_number):
 #             return Response(response_data, status=status.HTTP_200_OK)
         
 #         except Exception as e:
+# @api_view(['GET', 'POST'])
+# def fill_prescription(request, prescription_number):
+#     try:
+#         # Retrieve the prescription object by prescription_number
+#         prescription = get_object_or_404(Prescription, prescription_number=prescription_number)
+        
+#         # Check if the prescription is already filled
+#         if prescription.status == 'filled':
+#             return JsonResponse({"error": "Prescription is already filled."}, status=status.HTTP_400_BAD_REQUEST)
+            
+
+        
+#         # Check if there's enough inventory
+#         inventory = Inventory.objects.filter(medicine=prescription.medication).order_by('expiration_date')
+#         available_medication = sum(item.amount for item in inventory)
+        
+#         if available_medication < int(prescription.medication_amount):
+#             return Response({"error": "Not enough inventory to fill."}, status=status.HTTP_400_BAD_REQUEST)
+        
+#         # Fulfill the prescription by decrementing inventory amounts
+#         amount = int(prescription.medication_amount)
+#         for item in inventory:
+#             if amount <= 0:
+#                 break
+#             if amount >= item.amount:
+#                 amount -= item.amount
+#                 item.delete()
+#             else:
+#                 item.amount -= amount
+#                 item.save()
+#                 amount = 0
+        
+#         # Update the prescription status to 'filled'
+#         prescription.status = 'filled'
+#         prescription.save()
+        
+#         # Optionally, create a log entry for filling the prescription
+#         PrescriptionActivityLog.objects.create(
+#             prescription_number=prescription.prescription_number,
+#             patient=prescription.patient,
+#             medication=prescription.medication,
+#             medication_amount=prescription.medication_amount,
+#             status=prescription.status,  # New status after filling
+#             created_at=datetime.now(),
+#             updated_at=datetime.now(),
+#             pharmacist_name=request.data.get('pharmacist_name', 'Unknown')  # Assuming pharmacist name is passed
+#         )
+        
+#         # Return success response
+#         redirect(prescription)
+#         return Response({"message": "Prescription marked as filled successfully."}, status=status.HTTP_200_OK)
+
+#     except Prescription.DoesNotExist:
+#         redirect(prescription)
+#         return Response({"error": "Prescription not found."}, status=status.HTTP_404_NOT_FOUND)
+#     except Exception as e:
+#         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 @api_view(['GET', 'POST'])
 def fill_prescription(request, prescription_number):
     try:
-        # Retrieve the prescription object by prescription_number
         prescription = get_object_or_404(Prescription, prescription_number=prescription_number)
-        
-        # Check if the prescription is already filled
         if prescription.status == 'filled':
-             return JsonResponse({"message": "Prescription is already filled."}, status=status.HTTP_400_BAD_REQUEST)
+            messages.error(request, "Prescription is already filled.")
+            return redirect('prescription', prescription_number=prescription_number)
 
-        
-        # Check if there's enough inventory
-        inventory = Inventory.objects.filter(medicine=prescription.medication).order_by('expiration_date')
-        available_medication = sum(item.amount for item in inventory)
-        
-        if available_medication < int(prescription.medication_amount):
-            return Response({"error": "Not enough inventory to fill."}, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Fulfill the prescription by decrementing inventory amounts
-        amount = int(prescription.medication_amount)
-        for item in inventory:
-            if amount <= 0:
-                break
-            if amount >= item.amount:
-                amount -= item.amount
-                item.delete()
-            else:
-                item.amount -= amount
-                item.save()
-                amount = 0
-        
-        # Update the prescription status to 'filled'
-        prescription.status = 'filled'
+        prescription.status = "filled"
         prescription.save()
-        
-        # Optionally, create a log entry for filling the prescription
-        PrescriptionActivityLog.objects.create(
-            prescription_number=prescription.prescription_number,
-            patient=prescription.patient,
-            medication=prescription.medication,
-            medication_amount=prescription.medication_amount,
-            status=prescription.status,  # New status after filling
-            created_at=datetime.now(),
-            updated_at=datetime.now(),
-            pharmacist_name=request.data.get('pharmacist_name', 'Unknown')  # Assuming pharmacist name is passed
-        )
-        
-        # Return success response
-        redirect(prescription)
-        return Response({"message": "Prescription marked as filled successfully."}, status=status.HTTP_200_OK)
 
-    except Prescription.DoesNotExist:
-        redirect(prescription)
-        return Response({"error": "Prescription not found."}, status=status.HTTP_404_NOT_FOUND)
+        messages.success(request, "Prescription filled up successfully!")
+        return redirect('prescription')
+
     except Exception as e:
-        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        messages.error(request, f"An error occurred: {str(e)}")
+        return redirect('prescription')
 
-@api_view(['POST'])
+@api_view(['GET', 'POST'])
 def pick_up_prescription(request, prescription_number):
-    if request.method == 'POST':
-        data = request.data
-        try:
-            # update prescription
-            prescription = get_object_or_404(Prescription, prescription_number=prescription_number)
-            if prescription.status != 'filled':
-                return Response({"error": "Prescription is not filled."}, status=status.HTTP_400_BAD_REQUEST)
-            prescription.status = "picked_up"
-            prescription.save()
-            # make order
-            log = get_object_or_404(PrescriptionActivityLog, prescription_number=prescription.prescription_number)
-            order = OrderInformation(
-                product_name = prescription.medication,
-                product_id = log.medication,
-                product_amount = data['product_amount'],
-                product_quantity = prescription.medication_amount,
-                prescription_type = "Prescription"
-            )
-            order.save()
-            # update log
-            log.updated_at = datetime.now()
-            log.order_number = order
-            log.save()
-            return JsonResponse({'message': 'Prescription picked up successfully!'}, status=200)
-        
-        except Exception as e:
-            return JsonResponse({'error': str(e)}, status=400)
+    try:
+        prescription = get_object_or_404(Prescription, prescription_number=prescription_number)
+        if prescription.status != 'filled':
+            messages.error(request, "Prescription is not filled.")
+            return redirect('prescription', prescription_number=prescription_number)
+
+        prescription.status = "picked_up"
+        prescription.save()
+
+        messages.success(request, "Prescription picked up successfully!")
+        return redirect('prescription')
+
+    except Exception as e:
+        messages.error(request, f"An error occurred: {str(e)}")
+        return redirect('prescription')

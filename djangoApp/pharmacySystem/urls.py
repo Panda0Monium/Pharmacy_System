@@ -44,6 +44,8 @@ urlpatterns = [
     path('unlock_account/',views.unlock_account, name='unlock_account'),
     path('prescription/new/', views.new_prescription, name='new_prescription'),
     path('prescription/update/<str:prescription_number>', views.update_medication_amount, name='update_medication_amount'),
+    path('prescription/edit/<str:prescription_number>', views.edit_prescription, name='edit_prescription'),
+    path('prescription/delete/<str:prescription_number>', views.delete_prescription, name='delete_prescription'),
     path('prescription/fill/<str:prescription_number>', views.fill_prescription, name='fill_prescription'),
     path('prescription/pickup/<str:prescription_number>', views.pick_up_prescription, name='pick_up_prescription'),
 ]

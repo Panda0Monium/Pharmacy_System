@@ -25,16 +25,27 @@
         <td>{{ prescription.get_status_display }}</td>
         <td>
           <a
-            href="{% url 'update_medication_amount' prescription.prescription_number %}"
+            href="{% url 'edit_prescription' prescription.prescription_number %}"
             class="btn btn-sm"
             >Edit</a
           >
-          <a class="btn btn-sm">Delete</a>
+          <a
+            href="{% url 'delete_prescription' prescription.prescription_number %}"
+            class="btn btn-sm"
+          >
+            Delete</a
+          >
           {% if prescription.status == 'not_filled' %}
           <a
             href="{% url 'fill_prescription' prescription.prescription_number %}"
             class="btn btn-sm btn-success"
             >Fill Prescription</a
+          >
+          {% endif %} {% if prescription.status == 'filled' %}
+          <a
+            href="{% url 'pick_up_prescription' prescription.prescription_number %}"
+            class="btn btn-sm btn-success"
+            >Pick Up Prescription</a
           >
           {% endif %}
         </td>
