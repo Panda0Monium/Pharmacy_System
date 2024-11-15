@@ -63,8 +63,10 @@ class Inventory(models.Model):
         return f"{self.medicine} - {self.amount} units"
 
 class UserType(models.TextChoices):
-    STAFF = 'ST', 'Staff'
-    OWNER = 'OW', 'Owner'
+    MANAGER = 'M', 'Manager'
+    PHARMACIST = 'P', 'Pharmacist'
+    TECHNICIAN = 'T', 'Technician'
+    CASHIER = 'C', 'Cashier'
 
 class User(AbstractUser):
     user_type = models.CharField(max_length=2, choices=UserType.choices)

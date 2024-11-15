@@ -44,8 +44,9 @@
                   {% csrf_token %}
                   <button type="submit" class="btn">Logout</button>
                 </form>
+                <a class="btn btn-primary ms-2" href="{% url 'register' %}">Register</a>
               </div>
-            {% endif %}
+              {% endif %}
           </div>
         </div>
       </nav>
@@ -89,10 +90,18 @@
             </li>
             <li class="nav-item">
               <a
+                class="nav-link {% if request.resolver_match.url_name == 'check_inventory' %}nav-link-active{% endif %}"
+                href="{% url 'check_inventory' %}"
+              >
+                Inventory
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
                 class="nav-link {% if request.resolver_match.url_name == 'list_transactions' %}nav-link-active{% endif %}"
                 href="{% url 'list_transactions' %}"
               >
-                Transactions
+                Transaction History
               </a>
             </li>
           </ul>
