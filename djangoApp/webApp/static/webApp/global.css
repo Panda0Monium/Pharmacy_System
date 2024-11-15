@@ -92,19 +92,23 @@ p {
 /* ================================
      5. Layout
   ================================= */
-.container {
-  width: 90%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0.5 rem;
-}
-
-.main-content {
-  height: 100%;
-  width: 75%;
-  overflow-y: auto;
-  padding: 20px;
-}
+  html, body {
+    height: 100%;
+  }
+  
+  .container {
+    width: 90%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.5rem;
+  }
+  
+  .main-content {
+    height: 100%;
+    width: 75%;
+    overflow-y: auto;
+    padding: 20px;
+  }
 /* ================================
      6. Buttons
   ================================= */
@@ -225,15 +229,16 @@ a:hover {
 .dashboard-nav {
   list-style-type: none;
   margin: 0;
-
-  max-height: 25vh;
-  overflow-y: auto;
-  background-color: var(--secondary-color);
-  height: 100%;
-  position: relative;
-  color: var(--background-color);
   padding: var(--spacing-base);
+  background-color: var(--secondary-color);
+  color: var(--background-color);
   border-right: var(--primary-color) 2px solid;
+  position: relative; 
+  top: 0; 
+  bottom: 0; 
+  left: -50px;
+  width: 250px; 
+  overflow-y: auto; 
 }
 
 .dashboard-nav a {
