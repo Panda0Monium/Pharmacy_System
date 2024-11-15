@@ -62,7 +62,7 @@ def dashboard(request):
     
     return render(request, 'users/dashboard.html', context)
 
-@is_user({UserType.OWNER,UserType.STAFF})
+# @is_user({UserType.OWNER,UserType.STAFF})
 def patient(request):
     patients = Patient.objects.all() 
     return render(request, 'users/patient.html', {'patients': patients}) 
@@ -95,7 +95,7 @@ def delete_expired_items(request):
     messages.success(request,message)
     return redirect('check_inventory')
 
-@login_required
+
 def register(request):
     if request.method == 'POST':
         form = UserRegisterForm(request.POST)
