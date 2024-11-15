@@ -9,7 +9,6 @@ from django.contrib.auth.hashers import check_password
 
 from webApp.models import User
 
-
 class UserRegisterForm(UserCreationForm):
     email = forms.EmailField()
 
@@ -17,10 +16,12 @@ class UserRegisterForm(UserCreationForm):
         model = User
         fields = ['username','email','password1','password2','user_type','phone_number']
 
+
 class InventoryForm(forms.ModelForm):
     class Meta:
         model = Inventory
         fields = '__all__'
+
 
 class PatientForm(forms.ModelForm):
     class Meta:
@@ -44,10 +45,11 @@ class PharmacyStaffForm(forms.ModelForm):
         store_name = cleaned_data.get('store_name')
 
 
-        if user_type == UserType.OWNER and not store_name:
-            self.add_error('store_name', 'Store name is required for owners.')
+        if user_type == UserType.MANAGER and not store_name:
+            self.add_error('store_name', 'Store name is required for managers.')
         
         return cleaned_data
+
 
 class PasswordResetForm(forms.Form):
     username = forms.CharField(max_length=150)

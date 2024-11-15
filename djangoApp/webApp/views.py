@@ -9,8 +9,7 @@ from rest_framework import status
 from datetime import datetime
 
 from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm, CollectSignatureForm
-from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, \
-    OrderInformation, TransactionType, Transaction
+from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation, TransactionType, Transaction
 
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
@@ -22,7 +21,6 @@ from .utils import add_transaction
 
 @api_view(['GET'])
 def home(request):
-
     #return render(request, 'webApp/home.html')
     expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
 
@@ -62,7 +60,7 @@ def dashboard(request):
     
     return render(request, 'users/dashboard.html', context)
 
-# @is_user({UserType.OWNER,UserType.STAFF})
+
 def patient(request):
     patients = Patient.objects.all() 
     return render(request, 'users/patient.html', {'patients': patients}) 
@@ -72,16 +70,16 @@ def staff(request):
     staff_members = User.objects.all() 
     return render(request, 'users/staff.html', {'staff_members': staff_members})
 
-@login_required
+
 def confirm_delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
 
 
-@login_required
 def confirm_delete_staff(request, user_id):
     user = get_object_or_404(User, id=user_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
+
 
 def delete_expired_items(request):
     expired_medicine  = Inventory.objects.filter(expiration_date__lt= date.today())
@@ -150,7 +148,6 @@ def password_reset(request):
 
 
 @api_view(['GET', 'POST'])
-@login_required
 def create_patient(request):
     if request.method == 'POST':
         data = request.data
@@ -190,7 +187,6 @@ def update_patient(request, patient_id):
 
 
 @api_view(['POST', 'DELETE'])
-@login_required
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     if request.method == 'DELETE':
@@ -205,7 +201,6 @@ def delete_patient(request, patient_id):
     return redirect('patient')  
 
 
-@login_required
 @api_view(['GET'])
 def select_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -221,6 +216,7 @@ def select_patient(request, patient_id):
     }, status=status.HTTP_200_OK)
 
 
+@is_user({UserType.MANAGER})
 @api_view(['GET', 'POST'])
 def create_pharmacy_staff(request):
     if request.method == 'POST':
@@ -266,7 +262,6 @@ def delete_pharmacy_staff(request, staff_id):
     return render(request, 'users/delete-pharmacy-staff.html', {'staff': staff})
 
 
-@login_required
 @api_view(['POST'])
 def prescription_info(request, patientID):
     if request.method == 'POST':
@@ -282,7 +277,7 @@ def prescription_info(request, patientID):
             }, status=status.HTTP_404_NOT_FOUND)
 
 
-@login_required
+@is_user({UserType.MANAGER})
 @api_view(['POST','GET'])
 def unlock_account(request):
     if request.method == 'POST':
@@ -360,7 +355,7 @@ def prescription_activity_log(request):
     return Response({"logs": log_data}, status=status.HTTP_200_OK)
 
 
-@is_user({UserType.OWNER})
+@is_user({UserType.PHARMACIST})
 @api_view(['GET'])
 def check_inventory(request):
     inventory_items = Inventory.objects.all()
@@ -439,6 +434,7 @@ def update_medication_amount(request):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+@is_user({UserType.PHARMACIST})
 @api_view(['POST'])
 def fill_prescription(request):
     if request.method == 'POST':
@@ -508,7 +504,7 @@ def pick_up_prescription(request):
             return JsonResponse({'error': str(e)}, status=400)
 
 
-@login_required
+@is_user({UserType.MANAGER})
 @api_view(['GET', 'POST'])
 def order_medicine(request):
     if request.method == 'POST':
@@ -522,12 +518,10 @@ def order_medicine(request):
     return render(request, 'users/order-medicine.html', {'form': form})
 
 
-@login_required
 def order_success(request):
     return render(request, 'users/order-success.html')
 
 
-@login_required
 @api_view(['POST','GET'])
 def add_to_cart(request, item_id):
     if request.method == 'POST':
@@ -553,7 +547,6 @@ def add_to_cart(request, item_id):
         return render(request, 'webApp/add-to-cart.html', {'form': form})
     
 
-@login_required
 def item_added_success(request):
     return render(request, 'webApp/item-added-success.html')
 
@@ -594,7 +587,6 @@ class TransactionListView(ListView):
         return queryset
 
 
-@login_required
 def checkout(request):
     orders = OrderInformation.objects.all()
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
@@ -613,7 +605,6 @@ def checkout(request):
     })
 
 
-@login_required
 def payment(request):
     orders = OrderInformation.objects.all()  
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
@@ -628,12 +619,10 @@ def payment(request):
     return render(request, 'users/payment.html', {'form': form, 'grand_total': grand_total})
 
 
-@login_required
 def payment_success(request):
     return render(request, 'users/payment-success.html')
 
 
-@login_required
 def generate_receipt(request):
     orders = OrderInformation.objects.all()
 
