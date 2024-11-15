@@ -29,6 +29,8 @@ class PrescriptionForm(forms.ModelForm):
         model = Prescription
         fields = ['patient', 'medication', 'medication_amount', 'status']
 
+    patient = forms.ModelChoiceField(queryset=Patient.objects.all(), empty_label="Select Patient", to_field_name="id")
+
     def __init__(self, *args, **kwargs):
         super(PrescriptionForm, self).__init__(*args, **kwargs)
         if not self.instance.pk:
