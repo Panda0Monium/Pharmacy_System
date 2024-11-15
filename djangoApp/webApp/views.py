@@ -513,7 +513,15 @@ def pick_up_prescription(request):
 def order_medicine(request):
     if request.method == 'POST':
         form = OrderInformationForm(request.POST)
+
         if form.is_valid():
+            product_name = form.cleaned_data['product_name']
+            product_amount = form.cleaned_data['product_amount']
+            product_quantity = form.cleaned_data['product_quantity']
+            prescription_type = form.cleaned_data['prescription_type']
+            message  = f"Sucessfull order made for {product_quantity} units of {product_name} for ${product_amount} for prescription {prescription_type}"
+
+            add_transaction(TransactionType.PURCHASE,message)
             return redirect('order_success') 
 
     else:
@@ -621,6 +629,12 @@ def payment(request):
     if request.method == 'POST':
         form = PaymentInformationForm(request.POST)
         if form.is_valid():
+            first_name = form.cleaned_data["first_name"]
+            last_name = form.cleaned_data["last_name"]
+            card_number = form.cleaned_data["card_number"][-4:]
+            payment_info = f"card ending with {card_number}"
+            message = f"{first_name} {last_name} successfully placed an order of amount {grand_total} via " + payment_info
+            add_transaction(TransactionType.PURCHASE, message)
             return render(request, 'users/payment-success.html', {'grand_total': grand_total})
     else:
         form = PaymentInformationForm()
