@@ -357,7 +357,7 @@ def prescription_activity_log(request):
     return Response({"logs": log_data}, status=status.HTTP_200_OK)
 
 
-#@is_user({UserType.PHARMACIST})
+@is_user({UserType.PHARMACIST, UserType.MANAGER})
 @api_view(['GET'])
 def check_inventory(request):
     inventory_items = Inventory.objects.all()
