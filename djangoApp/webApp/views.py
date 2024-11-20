@@ -31,7 +31,7 @@ def about(request):
 def profile(request):
     return render(request, 'users/profile.html')
 
-
+@is_user({UserType.MANAGER,UserType.PHARMACIST,UserType.TECHNICIAN,UserType.CASHIER})
 def dashboard(request):
     # expired medication alert
     expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
