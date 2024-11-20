@@ -4,9 +4,9 @@
   <head>
     <meta charset="UTF-8" />
     {% if title %}
-    <title>Pharmacy - {{ title }}</title>
+      <title>Pharmacy - {{ title }}</title>
     {% else %}
-    <title>Wildcat Pharmacy</title>
+      <title>Wildcat Pharmacy</title>
     {% endif %}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
@@ -23,6 +23,13 @@
       type="text/css"
       href="{% static 'webApp/global.css' %}"
     />
+    
+    <style>
+      /* Custom CSS to move navbar to the left */
+      .navbar {
+        margin-left: -15px; /* Adjust this value to move the navbar left or right */
+      }
+    </style>
   </head>
   <body>
     <header class="site-header">
@@ -30,23 +37,23 @@
         <div class="container">
           <a class="nav-link" href="{% url 'dashboard' %}">Wildcat Pharmacy</a>
           <div>
-            {% if user.is_authenticated %}
-            <div>
-              <a class="nav-link" href="{% url 'profile' %}">Profile</a>
-              <form action="{% url 'logout' %}" method="post" class="d-inline">
-                {% csrf_token %}
-                <button type="submit" class="btn">Logout</button>
-              </form>
+              <div>
+                <a class="nav-link" href="{% url 'profile' %}">Profile</a>
+                <form action="{% url 'logout' %}" method="post" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn">Logout</button>
+                </form>
+                <a class="btn btn-primary ms-2" href="{% url 'register' %}">Register</a>
+              </div>
               {% endif %}
-            </div>
           </div>
         </div>
       </nav>
     </header>
 
-    <div class="">
+    <div class="container">
       <div class="row">
-        <nav class="col">
+        <nav class="col-md-3">
           <ul class="dashboard-nav">
             <li class="nav-item">
               <a
@@ -80,15 +87,32 @@
                 Prescriptions
               </a>
             </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'check_inventory' %}nav-link-active{% endif %}"
+                href="{% url 'check_inventory' %}"
+              >
+                Inventory
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'list_transactions' %}nav-link-active{% endif %}"
+                href="{% url 'list_transactions' %}"
+              >
+                Transaction History
+              </a>
+            </li>
           </ul>
         </nav>
+
         <main class="col-md-9 main-content">
           {% if messages %}
-          <div class="ml-10">
-            {% for message in messages %}
-            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-            {% endfor %}
-          </div>
+            <div class="ml-10">
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+              {% endfor %}
+            </div>
           {% endif %}
           <div>{% block content %}{% endblock %}</div>
         </main>

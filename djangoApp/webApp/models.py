@@ -63,8 +63,10 @@ class Inventory(models.Model):
         return f"{self.medicine} - {self.amount} units"
 
 class UserType(models.TextChoices):
-    STAFF = 'ST', 'Staff'
-    OWNER = 'OW', 'Owner'
+    MANAGER = 'M', 'Manager'
+    PHARMACIST = 'P', 'Pharmacist'
+    TECHNICIAN = 'T', 'Technician'
+    CASHIER = 'C', 'Cashier'
 
 class User(AbstractUser):
     user_type = models.CharField(max_length=2, choices=UserType.choices)
@@ -95,6 +97,20 @@ class OrderInformation(models.Model):
         verbose_name = "Order Information"
         verbose_name_plural = "Order Information"
 
+class TransactionType(models.TextChoices):
+        LOGIN = 'login'
+        LOGOUT = 'logout'
+        LOGIN_FAIL = 'login_fail'
+        PURCHASE = 'purchase'
+        INVENTORY_ADD = 'inventory_add'
+        INVENTORY_REMOVE = 'inventory_remove'
+        INVENTORY_UPDATE = 'inventory_update'
+
+class Transaction(models.Model):
+    transaction_type = models.CharField(max_length=40, choices=TransactionType.choices)
+    details = models.CharField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+
 
 class PrescriptionActivityLog(models.Model):
     pharmacist_name = models.CharField(max_length=100)
@@ -113,3 +129,5 @@ class PrescriptionActivityLog(models.Model):
         verbose_name = "Prescription Activity Log"
         verbose_name_plural = "Prescription Activity Logs"
         ordering = ['created_at']
+
+

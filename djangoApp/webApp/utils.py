@@ -1,0 +1,36 @@
+from django.http import HttpResponseForbidden
+from functools import wraps
+
+def is_user(allowed_user_types):
+    """
+    Decorator that restricts view access to users with specific user types.
+
+    :param allowed_user_types: A set of UserType values allowed to access the view.
+    """
+    def decorator(view_func):
+        @wraps(view_func)
+        def _wrapped_view(request, *args, **kwargs):
+            # Check if the user is authenticated
+            if not request.user.is_authenticated:
+                return HttpResponseForbidden("Authentication required.")
+
+            # Check if the user type is in the allowed set
+            if request.user.user_type not in allowed_user_types:
+                return HttpResponseForbidden("You do not have permission to access this page.")
+
+            # Proceed to the view if checks pass
+            return view_func(request, *args, **kwargs)
+
+        return _wrapped_view
+
+    return decorator
+
+from django.contrib import admin
+from webApp.models import Transaction, TransactionType
+
+
+def add_transaction(transaction_type,details):
+    transaction = Transaction(
+        transaction_type = transaction_type,
+        details = details)
+    transaction.save()

@@ -27,10 +27,20 @@
             <td>{{ staff.phone_number }}</td>
             <td>{{ staff.store_name }}</td>
             <td>{{ staff.get_user_type_display}}</td>
+            <td>
+              <a href="{% url 'update_pharmacy_staff' staff.id %}" class="btn btn-sm"
+                >Edit</a
+              >
+              <a
+                href="{% url 'delete_pharmacy_staff' staff.id %}"
+                class="btn btn-sm"
+                >Delete</a
+              >
+            </td>
           </tr>
           {% empty %}
           <tr>
-            <td colspan="5" class="text-center">No staff members found</td>
+            <td colspan="6" class="text-center">No staff members found</td>
           </tr>
           {% endfor %}
         </tbody>
