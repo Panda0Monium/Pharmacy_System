@@ -7,6 +7,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
+from decimal import Decimal
 
 from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm, CollectSignatureForm
 from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation, TransactionType, Transaction
@@ -614,6 +615,10 @@ def checkout(request):
 
 
 def payment(request):
+    return render(request, 'users/payment.html')
+
+
+def card_payment(request):
     orders = OrderInformation.objects.all()  
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
 
@@ -623,18 +628,55 @@ def payment(request):
             first_name = form.cleaned_data["first_name"]
             last_name = form.cleaned_data["last_name"]
             card_number = form.cleaned_data["card_number"][-4:]
-            payment_info = f"card ending with {card_number}"
+            payment_info = f"card ending with {card_number}" # add cash payment move to payment 
             message = f"{first_name} {last_name} successfully placed an order of amount {grand_total} via " + payment_info
             add_transaction(TransactionType.PURCHASE, message)
             return render(request, 'users/payment-success.html', {'grand_total': grand_total})
     else:
         form = PaymentInformationForm()
 
-    return render(request, 'users/payment.html', {'form': form, 'grand_total': grand_total})
+    return render(request, 'users/card-payment.html', {'form': form, 'grand_total': grand_total})
+
+
+def cash_payment(request):
+    orders = OrderInformation.objects.all()
+    grand_total = sum(order.product_amount * order.product_quantity for order in orders)
+    change_due = None
+    error_message = None
+
+    if request.method == "POST":
+        cash_received = request.POST.get("cash_received")
+        try:
+            cash_received = Decimal(cash_received)  # Ensure we use Decimal for precision with money
+            if cash_received >= grand_total:
+                change_due = cash_received - grand_total
+                # Store the values in the session
+                request.session['grand_total'] = str(grand_total)
+                request.session['change_due'] = str(change_due)
+                return redirect('payment_success')
+            else:
+                error_message = "The amount received is less than the total amount due."
+        except (ValueError, TypeError):
+            error_message = "Please enter a valid number for the amount received."
+
+    return render(request, "users/cash-payment.html", {
+        'grand_total': grand_total,
+        'error_message': error_message,
+    })
 
 
 def payment_success(request):
-    return render(request, 'users/payment-success.html')
+    grand_total = request.session.get('grand_total')  # Retrieve grand_total from the session
+    change_due = request.session.get('change_due')  # Retrieve change_due from the session
+    
+    # Convert the values back to Decimal
+    grand_total = Decimal(grand_total) if grand_total else None
+    change_due = Decimal(change_due) if change_due else None
+
+    return render(request, 'users/payment-success.html', {
+        'grand_total': grand_total,
+        'change_due': change_due,
+    })
 
 
 def generate_receipt(request):
