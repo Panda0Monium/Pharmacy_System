@@ -46,8 +46,13 @@
         {% endif %}
       </div>
 
-      <button type="submit" class="btn btn-submit">Proceed to Payment</button>
+      <div class="d-flex justify-content-between">
+        <!-- Back to Cart Button -->
+        <a href="{% url 'check_inventory' %}" class="btn btn-secondary">Back to Cart</a>
+
+        <!-- Proceed to Payment Button -->
+        <button type="submit" class="btn btn-submit">Proceed to Payment</button>
+      </div>
     </form>
   </div>
 {% endblock %}
-
