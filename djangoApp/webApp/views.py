@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.conf.urls import handler403
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.views.generic import ListView
@@ -18,17 +19,9 @@ from .forms import PasswordResetForm
 from .utils import is_user
 from .utils import add_transaction
 
-
 @api_view(['GET'])
 def home(request):
-    #return render(request, 'webApp/home.html')
-    expired_medications = Inventory.objects.filter(expiration_date__lt=date.today())
-
-    expired = {
-        'expired_medications': expired_medications
-    }
-    
-    return render(request, 'webApp/home.html', expired)
+    return render(request, 'webApp/home.html')
 
 
 def about(request):
@@ -131,21 +124,6 @@ def password_reset(request):
         form = PasswordResetForm()
     
     return render(request, 'users/password_reset.html', {'form': form})
-
-
-# @api_view(['GET'])
-# def home(request):
-#     return Response({
-#         "message": "Welcome to the Pharmacy Management System. Log in to continue."
-#     }, status=status.HTTP_200_OK)
-
-
-# @api_view(['GET'])
-# def dashboard(request):
-#     return Response({
-#         "message": "Welcome to the Pharmacy Management System Dashboard"
-#     }, status=status.HTTP_200_OK)
-
 
 @api_view(['GET', 'POST'])
 def create_patient(request):
@@ -284,12 +262,17 @@ def unlock_account(request):
         user = request.data.get('user', None)
         try:
             AxesProxyHandler.reset_attempts(username=user)
-            return JsonResponse({"message": f"Login attempts for {user} have been reset."}, status=200)
+            return render(request, 'users/unlock-success.html')
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=500)
     else:
         return render(request, 'users/unlock.html')    
 
+def unlock_success(request):
+    return render(request, 'users/unlock-success.html')
+
+def account_locked(request):
+    return render(request, 'webApp/account-locked.html', status=403)
 
 @api_view(['POST','GET'])
 def add_inventory_item(request):

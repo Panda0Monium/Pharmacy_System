@@ -133,6 +133,7 @@ AXES_LOCK_OUT_BY_IP = False # Do not track failures by IP address
 AXES_USE_COOLOFF = False
 AXES_RESET_ON_SUCCESS = True  # Failed attempts are reset after a successful login
 AXES_ENABLE_ACCESS_FAILURE_LOG = True
+AXES_LOCKOUT_URL = '/account-locked/'
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
