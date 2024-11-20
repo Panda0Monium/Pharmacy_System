@@ -109,6 +109,8 @@ class TransactionType(models.TextChoices):
 class Transaction(models.Model):
     transaction_type = models.CharField(max_length=40, choices=TransactionType.choices)
     details = models.CharField(max_length=500)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    quantity = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 

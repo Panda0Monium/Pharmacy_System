@@ -1,5 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Sum, Count
+from django.db.models.functions import TruncMonth
 from django.conf.urls import handler403
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
@@ -338,7 +340,7 @@ def prescription_activity_log(request):
     return Response({"logs": log_data}, status=status.HTTP_200_OK)
 
 
-@is_user({UserType.PHARMACIST})
+@is_user({UserType.PHARMACIST, UserType.MANAGER})
 @api_view(['GET'])
 def check_inventory(request):
     inventory_items = Inventory.objects.all()
@@ -512,7 +514,6 @@ def order_medicine(request):
 def order_success(request):
     return render(request, 'users/order-success.html')
 
-
 @api_view(['POST','GET'])
 def add_to_cart(request, item_id):
     if request.method == 'POST':
@@ -578,6 +579,57 @@ class TransactionListView(ListView):
         return queryset
 
 
+def financial_report(request):
+    # Get the current date
+    today = datetime.today()
+
+    # Calculate the date range for the last month
+    last_month_start = today.replace(day=1) - timedelta(days=1)
+    last_month_start = last_month_start.replace(day=1)
+    last_month_end = last_month_start + timedelta(days=32)
+    last_month_end = last_month_end.replace(day=1) - timedelta(days=1)
+
+    this_month_start = today.replace(day=1)
+    this_month_end = this_month_start + timedelta(days=32)
+    this_month_end = this_month_end.replace(day=1) - timedelta(days=1)
+
+    # Query and aggregate purchase transactions by month
+    monthly_report = Transaction.objects.filter(
+        transaction_type=TransactionType.PURCHASE,
+        #created_at__range=[last_month_start, last_month_end]
+        created_at__range=[this_month_start, this_month_end]
+    ).annotate(month=TruncMonth('created_at')).values('month').annotate(
+        total_sales=Sum('amount'),
+        total_quantity=Sum('quantity'),
+        num_transactions=Count('id')
+    ).order_by('month')
+
+    # If no data is found, set to zero
+    if not monthly_report:
+        monthly_report = [{
+            'month': last_month_start,
+            'total_sales': 0,
+            'total_quantity': 0,
+            'num_transactions': 0
+        }]
+
+    # Prepare data for the chart
+    chart_data = {
+        'labels': [report['month'].strftime('%b %Y') for report in monthly_report],  # Month labels
+        'total_sales': [float(report['total_sales']) or 0 for report in monthly_report],  # Total sales
+        'total_quantity': [float(report['total_quantity']) or 0 for report in monthly_report],  # Total quantities sold
+    }
+
+    # Pass the data to the template
+    context = {
+        'monthly_report': monthly_report,
+        #'last_month_start': last_month_start.strftime('%B %Y'),
+        'last_month_start': this_month_start.strftime('%B %Y'),
+        'chart_data': chart_data,  # Pass chart data to template
+    }
+
+    return render(request, 'webApp/financial_report.html', context)
+
 def checkout(request):
     orders = OrderInformation.objects.all()
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
@@ -599,7 +651,7 @@ def checkout(request):
 def payment(request):
     orders = OrderInformation.objects.all()  
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
-
+    product_quantity_total = sum(order.product_quantity for order in orders)
     if request.method == 'POST':
         form = PaymentInformationForm(request.POST)
         if form.is_valid():
@@ -608,7 +660,7 @@ def payment(request):
             card_number = form.cleaned_data["card_number"][-4:]
             payment_info = f"card ending with {card_number}"
             message = f"{first_name} {last_name} successfully placed an order of amount {grand_total} via " + payment_info
-            add_transaction(TransactionType.PURCHASE, message)
+            add_transaction(TransactionType.PURCHASE, message,grand_total,product_quantity_total)
             return render(request, 'users/payment-success.html', {'grand_total': grand_total})
     else:
         form = PaymentInformationForm()
