@@ -132,15 +132,17 @@ def password_reset(request):
 
 @api_view(['GET', 'POST'])
 def update_user(request, id):
-    users = get_object_or_404(User, id=id)
+    user = get_object_or_404(User, id=id)
     if request.method == 'POST':
-        form = UserUpdateForm(request.POST, instance=users)
+        form = UserUpdateForm(request.POST, instance=user)
         if form.is_valid():
-            form.save()
+            form.save()  
             messages.success(request, 'User updated successfully')
-            return redirect('profile') 
-    form = UserUpdateForm(instance=users)
-    return render(request, 'users/update-user.html', {'form': form, 'user': users})
+            return redirect('profile')
+        
+    form = UserUpdateForm(instance=user) 
+    return render(request, 'users/update-user.html', {'form': form, 'user': user})
+
 
 
 # @api_view(['GET'])
