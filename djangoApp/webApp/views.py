@@ -137,21 +137,6 @@ def update_user(request, id):
     form = UserUpdateForm(instance=users)
     return render(request, 'users/update-user.html', {'form': form, 'user': users})
 
-
-# @api_view(['GET'])
-# def home(request):
-#     return Response({
-#         "message": "Welcome to the Pharmacy Management System. Log in to continue."
-#     }, status=status.HTTP_200_OK)
-
-
-# @api_view(['GET'])
-# def dashboard(request):
-#     return Response({
-#         "message": "Welcome to the Pharmacy Management System Dashboard"
-#     }, status=status.HTTP_200_OK)
-
-
 @api_view(['GET', 'POST'])
 def create_patient(request):
     if request.method == 'POST':
