@@ -52,4 +52,11 @@ urlpatterns = [
     path('inventory/remove_expired_items', views.delete_expired_items, name='remove_expired_medicine'),
     path('order-medicine/', views.order_medicine, name='order_medicine'),
     path('order-success/', views.order_success, name='order_success'),
+    path('add-to-cart/<int:item_id>/', views.add_to_cart, name='add_to_cart'),
+    path('item-added-success/', views.item_added_success, name='item_added_success'),
+    path('transactions/', views.TransactionListView.as_view(), name='list_transactions'),
+    path('checkout/', views.checkout, name='checkout'),
+    path('payment/', views.payment, name='payment'),
+    path('payment-success/', views.payment_success, name='payment_success'),
+    path('generate-receipt/', views.generate_receipt, name='generate_receipt'),
 ]

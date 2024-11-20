@@ -2,14 +2,12 @@ from django.contrib.auth.forms import UserCreationForm
 
 from django import forms
 
-
 from webApp.models import User, Patient, UserType, OrderInformation, Inventory
 
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import check_password
 
 from webApp.models import User
-
 
 class UserRegisterForm(UserCreationForm):
     email = forms.EmailField()
@@ -18,10 +16,12 @@ class UserRegisterForm(UserCreationForm):
         model = User
         fields = ['username','email','password1','password2','user_type','phone_number']
 
+
 class InventoryForm(forms.ModelForm):
     class Meta:
         model = Inventory
         fields = '__all__'
+
 
 class PatientForm(forms.ModelForm):
     class Meta:
@@ -45,10 +45,11 @@ class PharmacyStaffForm(forms.ModelForm):
         store_name = cleaned_data.get('store_name')
 
 
-        if user_type == UserType.OWNER and not store_name:
-            self.add_error('store_name', 'Store name is required for owners.')
+        if user_type == UserType.MANAGER and not store_name:
+            self.add_error('store_name', 'Store name is required for managers.')
         
         return cleaned_data
+
 
 class PasswordResetForm(forms.Form):
     username = forms.CharField(max_length=150)
@@ -92,3 +93,24 @@ class OrderInformationForm(forms.ModelForm):
     class Meta:
         model = OrderInformation
         fields = ['product_name', 'product_amount', 'product_quantity', 'prescription_type']
+
+
+class PaymentInformationForm(forms.Form):
+    first_name = forms.CharField(max_length=100, label='Cardholder First Name')
+    last_name = forms.CharField(max_length=100, label='Cardholder Last Name')
+    card_number = forms.CharField(max_length=16, label='Card Number', widget=forms.TextInput(attrs={'placeholder': '1234 5678 9012 3456'}))
+    expiration_date = forms.CharField(max_length=5, label='Expiration Date (MM/YY)', widget=forms.TextInput(attrs={'placeholder': 'MM/YY'}))
+    cvv = forms.CharField(max_length=3, label='CVV', widget=forms.TextInput(attrs={'placeholder': '123'})) 
+
+
+class CollectSignatureForm(forms.Form):
+    signature = forms.CharField(
+        max_length=255,
+        required=True,
+        error_messages={'required': 'This field is required.'},
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter your name as signature'
+        }),
+        label="Please type your signature below:"
+    )
