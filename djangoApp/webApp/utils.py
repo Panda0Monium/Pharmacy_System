@@ -14,7 +14,7 @@ def is_user(allowed_user_types):
         def _wrapped_view(request, *args, **kwargs):
             # Check if the user is authenticated
             if not request.user.is_authenticated:
-                return HttpResponseForbidden("Authentication required.")
+                return render(request, 'webApp/authentication-required.html', status=403)
 
             # Check if the user type is in the allowed set
             if request.user.user_type not in allowed_user_types:
