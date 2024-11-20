@@ -43,7 +43,6 @@ urlpatterns = [
     path('prescription_info/<int:patient_id>/', views.prescription_info, name='prescription_info'),
     path('unlock_account/',views.unlock_account, name='unlock_account'),
     path('prescription/new/', views.new_prescription, name='new_prescription'),
-<<<<<<< djangoApp/pharmacySystem/urls.py
     path('prescription/update/<str:prescription_number>', views.update_medication_amount, name='update_medication_amount'),
     path('prescription/edit/<str:prescription_number>', views.edit_prescription, name='edit_prescription'),
     path('prescription/delete/<str:prescription_number>', views.delete_prescription, name='delete_prescription'),
