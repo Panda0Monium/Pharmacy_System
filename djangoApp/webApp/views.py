@@ -19,15 +19,6 @@ from .forms import PasswordResetForm
 from .utils import is_user
 from .utils import add_transaction
 
-def is_user(user_types):
-    def decorator(view_func):
-        def _wrapped_view(request, *args, **kwargs):
-            if request.user.user_type in user_types:
-                return view_func(request, *args, **kwargs)
-            return render(request, 'webApp/permission-denied.html', status=403)
-        return _wrapped_view
-    return decorator
-
 @api_view(['GET'])
 def home(request):
     return render(request, 'webApp/home.html')
