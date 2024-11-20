@@ -55,6 +55,7 @@ urlpatterns = [
     path('add-to-cart/<int:item_id>/', views.add_to_cart, name='add_to_cart'),
     path('item-added-success/', views.item_added_success, name='item_added_success'),
     path('transactions/', views.TransactionListView.as_view(), name='list_transactions'),
+    path('financial-report/', views.financial_report, name='financial_report'),
     path('checkout/', views.checkout, name='checkout'),
     path('payment/', views.payment, name='payment'),
     path('payment-success/', views.payment_success, name='payment_success'),

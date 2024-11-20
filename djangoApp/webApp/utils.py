@@ -1,5 +1,7 @@
-from django.http import HttpResponseForbidden
 from functools import wraps
+from webApp.models import Transaction
+from django.http import HttpResponseForbidden
+
 
 from django.shortcuts import render
 
@@ -27,12 +29,12 @@ def is_user(allowed_user_types):
 
     return decorator
 
-from django.contrib import admin
-from webApp.models import Transaction, TransactionType
 
+def add_transaction(transaction_type,details, amount=None, quantity=None):
 
-def add_transaction(transaction_type,details):
     transaction = Transaction(
         transaction_type = transaction_type,
-        details = details)
+        details = details,
+        amount=amount,
+        quantity=quantity)
     transaction.save()

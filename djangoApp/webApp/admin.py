@@ -28,5 +28,5 @@ admin.site.register(User, UserAdmin)
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
-    list_display = ('transaction_type', 'details', 'created_at')
+    list_display = ('transaction_type', 'details', 'created_at','amount','quantity')
     list_filter = ('transaction_type',)
