@@ -67,6 +67,26 @@ class PasswordResetForm(forms.Form):
                 raise forms.ValidationError("New passwords don't match!")
         
         return cleaned_data
+    
+class UserUpdateForm(forms.ModelForm):
+    phone_number = forms.CharField(required=False)
+    store_name = forms.CharField(required=False)
+
+    class Meta:
+        model = User
+        fields = ['username', 'phone_number', 'store_name', 'user_type']
+
+    def clean_phone_number(self):
+        phone_number = self.cleaned_data.get('phone_number')
+        if phone_number == '':
+            return self.instance.phone_number
+        return phone_number
+
+    def clean_store_name(self):
+        store_name = self.cleaned_data.get('store_name')
+        if store_name == '':
+            return self.instance.store_name
+        return store_name
 
 
 class OrderInformationForm(forms.ModelForm):

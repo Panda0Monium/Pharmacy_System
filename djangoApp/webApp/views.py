@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from datetime import datetime
 
-from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm, CollectSignatureForm
+from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm, CollectSignatureForm, UserUpdateForm
 from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation, TransactionType, Transaction
 
 from django.http import JsonResponse
@@ -124,6 +124,18 @@ def password_reset(request):
         form = PasswordResetForm()
     
     return render(request, 'users/password_reset.html', {'form': form})
+
+@api_view(['GET', 'POST'])
+def update_user(request, id):
+    users = get_object_or_404(User, id=id)
+    if request.method == 'POST':
+        form = UserUpdateForm(request.POST, instance=users)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'User updated successfully')
+            return redirect('profile') 
+    form = UserUpdateForm(instance=users)
+    return render(request, 'users/update-user.html', {'form': form, 'user': users})
 
 @api_view(['GET', 'POST'])
 def create_patient(request):

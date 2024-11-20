@@ -1,8 +1,21 @@
-{% extends "webApp/loggedin.html" %}
-{% load crispy_forms_tags %}
-
+{% extends "webApp/loggedin.html" %} {% load crispy_forms_tags %} 
 {% block content %}
-  <div class="container">
-    <h1>{{ user.username }}</h1>
+<div class="container">
+  <div class="row">
+    <div class="card">
+      <div class="card-header">
+        <div class="row">
+        <h1>{{ user.username }} <i>{{ user.get_user_type_display}}</i></h1>
+        <form method="post" action="{% url 'update_user' user.id %}">
+          {% csrf_token %} {{ form|crispy }}
+          <button type="submit" class="btn btn-primary">Update</button>
+        </form>
+        </div>
+      </div>
+     
+      <h2><br />Phone: {{ user.phone_number }}</h2>
+      <h2><br />Store: {{ user.store_name }}</h2>
+    </div>
   </div>
+</div>
 {% endblock %}
