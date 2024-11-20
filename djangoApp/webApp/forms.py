@@ -67,6 +67,11 @@ class PasswordResetForm(forms.Form):
                 raise forms.ValidationError("New passwords don't match!")
         
         return cleaned_data
+    
+class UserUpdateForm(forms.ModelForm):
+     class Meta:
+        model = User
+        fields = ['username', 'phone_number', 'store_name', 'user_type']
 
 
 class OrderInformationForm(forms.ModelForm):
