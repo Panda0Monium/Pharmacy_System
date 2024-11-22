@@ -83,7 +83,8 @@ def delete_expired_items(request):
     for inventory_item in expired_medicine:
         em_names.append(inventory_item.medicine)
         inventory_item.delete()
-        add_transaction(TransactionType.INVENTORY_REMOVE, f"{inventory_item} removed from inventory")
+        add_transaction(TransactionType.INVENTORY_REMOVE, f"Expired {inventory_item} removed from inventory")
+
     message = message + ','.join(em_names)
     messages.success(request,message)
     return redirect('check_inventory')
