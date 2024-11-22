@@ -612,11 +612,11 @@ def financial_report(request):
         transaction_type=TransactionType.PURCHASE,
         #created_at__range=[last_month_start, last_month_end]
         created_at__range=[this_month_start, this_month_end]
-    ).annotate(month=TruncMonth('created_at')).values('month').annotate(
+    ).annotate(month=TruncMonth('created_at')).values('month','product_name').annotate(
         total_sales=Sum('amount'),
         total_quantity=Sum('quantity'),
         num_transactions=Count('id')
-    ).order_by('month')
+    ).order_by('month','product_name')
 
     # If no data is found, set to zero
     if not monthly_report:
@@ -627,19 +627,71 @@ def financial_report(request):
             'num_transactions': 0
         }]
 
+    # Prepare the chart data for each product (grouped by month)
+    products = set(report['product_name'] for report in monthly_report)  # Get all unique products
+
     # Prepare data for the chart
+    #chart_data = {
+    #    'labels': [report['month'].strftime('%b %Y') for report in monthly_report],  # Month labels
+    #    'total_sales': [float(report['total_sales']) or 0 for report in monthly_report],  # Total sales
+    #    'total_quantity': [float(report['total_quantity']) or 0 for report in monthly_report],  # Total quantities sold
+    #}
+
+    # Initialize dictionaries to store sales and quantities by product
     chart_data = {
-        'labels': [report['month'].strftime('%b %Y') for report in monthly_report],  # Month labels
-        'total_sales': [float(report['total_sales']) or 0 for report in monthly_report],  # Total sales
-        'total_quantity': [float(report['total_quantity']) or 0 for report in monthly_report],  # Total quantities sold
+        'labels': sorted(set(report['month'].strftime('%b %Y') for report in monthly_report)),  # Month labels
+        'datasets': []
     }
+
+    # # Pass the data to the template
+    # context = {
+    #     'monthly_report': monthly_report,
+    #     #'last_month_start': last_month_start.strftime('%B %Y'),
+    #     'last_month_start': this_month_start.strftime('%B %Y'),
+    #     'chart_data': chart_data,  # Pass chart data to template
+    # }
+
+    # Prepare datasets for each product
+    for product in products:
+        total_sales = []
+        total_quantity = []
+
+        for month in chart_data['labels']:
+            # For each month, find the data for the current product
+            matching_reports = [report for report in monthly_report if
+                                report['product_name'] == product and report['month'].strftime('%b %Y') == month]
+
+            # If no data for this month, set the value to 0
+            if matching_reports:
+                total_sales.append(float(matching_reports[0]['total_sales']) or 0)
+                total_quantity.append(float(matching_reports[0]['total_quantity']) or 0)
+            else:
+                total_sales.append(0)
+                total_quantity.append(0)
+
+        # Add the product's total sales dataset to the chart data
+        chart_data['datasets'].append({
+            'label': f'Total Sales ($) - {product}',
+            'data': total_sales,
+            'backgroundColor': 'rgba(54, 162, 235, 0.2)',
+            'borderColor': 'rgba(54, 162, 235, 1)',
+            'borderWidth': 1
+        })
+
+        # Add the product's total quantity dataset to the chart data
+        chart_data['datasets'].append({
+            'label': f'Total Quantity Sold - {product}',
+            'data': total_quantity,
+            'backgroundColor': 'rgba(75, 192, 192, 0.2)',
+            'borderColor': 'rgba(75, 192, 192, 1)',
+            'borderWidth': 1
+        })
 
     # Pass the data to the template
     context = {
         'monthly_report': monthly_report,
-        #'last_month_start': last_month_start.strftime('%B %Y'),
         'last_month_start': this_month_start.strftime('%B %Y'),
-        'chart_data': chart_data,  # Pass chart data to template
+        'chart_data': chart_data  # Pass chart data to template
     }
 
     return render(request, 'webApp/financial_report.html', context)
