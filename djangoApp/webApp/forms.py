@@ -21,7 +21,9 @@ class InventoryForm(forms.ModelForm):
     class Meta:
         model = Inventory
         fields = '__all__'
-
+        widgets = {
+            'expiration_date': forms.DateInput(attrs={'type':'date'})
+        }
 
 class PatientForm(forms.ModelForm):
     class Meta:
