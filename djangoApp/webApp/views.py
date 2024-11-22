@@ -611,7 +611,7 @@ def financial_report(request):
     monthly_report = Transaction.objects.filter(
         transaction_type=TransactionType.PURCHASE,
         #created_at__range=[last_month_start, last_month_end]
-        created_at__range=[this_month_start, this_month_end]
+        #created_at__range=[this_month_start, this_month_end]
     ).annotate(month=TruncMonth('created_at')).values('month').annotate(
         total_sales=Sum('amount'),
         total_quantity=Sum('quantity'),
@@ -630,8 +630,29 @@ def financial_report(request):
     # Prepare data for the chart
     chart_data = {
         'labels': [report['month'].strftime('%b %Y') for report in monthly_report],  # Month labels
-        'total_sales': [float(report['total_sales']) or 0 for report in monthly_report],  # Total sales
-        'total_quantity': [float(report['total_quantity']) or 0 for report in monthly_report],  # Total quantities sold
+        'datasets': [
+            {
+                'label': 'Total Sales ($)',
+                'data': [float(report['total_sales']) for report in monthly_report],
+                'backgroundColor': 'rgba(54, 162, 235, 0.2)',
+                'borderColor': 'rgba(54, 162, 235, 1)',
+                'borderWidth': 1,
+            },
+            {
+                'label': 'Total Quantity Sold',
+                'data': [int(report['total_quantity']) for report in monthly_report],
+                'backgroundColor': 'rgba(75, 192, 192, 0.2)',
+                'borderColor': 'rgba(75, 192, 192, 1)',
+                'borderWidth': 1,
+            },
+            {
+                'label': 'Number of Transactions',
+                'data': [int(report['num_transactions']) for report in monthly_report],
+                'backgroundColor': 'rgba(153, 102, 255, 0.2)',
+                'borderColor': 'rgba(153, 102, 255, 1)',
+                'borderWidth': 1,
+            }
+        ]
     }
 
     # Pass the data to the template
