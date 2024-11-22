@@ -104,6 +104,14 @@
                 Transaction History
               </a>
             </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'financial_report' %}nav-link-active{% endif %}"
+                href="{% url 'financial_report' %}"
+              >
+                Financial report
+              </a>
+            </li>
           </ul>
         </nav>
 
