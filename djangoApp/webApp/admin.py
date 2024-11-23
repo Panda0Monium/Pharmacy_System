@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 
 from webApp.models import User, Transaction
@@ -25,8 +26,8 @@ class UserAdmin(admin.ModelAdmin):
 
 admin.site.register(User, UserAdmin)
 
-
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     list_display = ('transaction_type', 'details', 'created_at','amount','quantity')
     list_filter = ('transaction_type',)
+    fields = ('transaction_type', 'details', 'amount', 'quantity', 'created_at')

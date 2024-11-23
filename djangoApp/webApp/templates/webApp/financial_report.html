@@ -20,14 +20,14 @@
     </style>
 </head>
 <body>
-    <h2>Financial Report for {{ last_month_start }}</h2>
+    <h2>Financial Report for current quarter</h2>
     <table>
         <thead>
             <tr>
                 <th>Month</th>
                 <th>Total Sales ($)</th>
                 <th>Total Quantity Sold</th>
-                <th>Number of Transactions</th>
+                <th>Number of Purchases</th>
             </tr>
         </thead>
         <tbody>
@@ -52,21 +52,9 @@
 
     <script>
         // Prepare chart data from Django context
-        var chartData = {
-            labels: {{ chart_data.labels|safe }},
-            datasets: [{
-                label: 'Total Sales ($)',
-                data: {{ chart_data.total_sales|safe }},
-                backgroundColor: 'rgba(54, 162, 235, 0.2)',
-                borderColor: 'rgba(54, 162, 235, 1)',
-                borderWidth: 1
-            }, {
-                label: 'Total Quantity Sold',
-                data: {{ chart_data.total_quantity|safe }},
-                backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                borderColor: 'rgba(75, 192, 192, 1)',
-                borderWidth: 1
-            }]
+      var chartData = {
+        labels: {{ chart_data.labels|safe }},  // Month labels
+        datasets: {{ chart_data.datasets|safe }}  // Datasets for different metrics
         };
 
         // Create the chart
