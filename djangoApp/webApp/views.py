@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import login, authenticate
 from django.db.models import Sum, Count
 from django.db.models.functions import TruncMonth
 from django.conf.urls import handler403
@@ -103,7 +104,7 @@ def register(request):
         form = UserRegisterForm()
     return render(request, 'users/registration.html', {'form': form})
 
-
+@is_user({UserType.MANAGER,UserType.PHARMACIST,UserType.TECHNICIAN,UserType.CASHIER})
 def password_reset(request):
     if request.method == 'POST':
         form = PasswordResetForm(request.POST)
@@ -120,12 +121,19 @@ def password_reset(request):
                     user.set_password(new_password)
                     user.save()
                     messages.success(request, 'Password successfully updated!')
+
+                    # Reauthenticate and log the user back in
+                    user = authenticate(request=request, username=username, password=new_password)
+                    if user is not None:
+                        login(request, user)
+
                 else:
                     messages.error(request, 'Old password is incorrect!')
             except User.DoesNotExist:
-                messages.error(request, 'User not found with the provided username and email!')
+                messages.error(request, 'User not found with the provided username!')
     else:
-        form = PasswordResetForm()
+        initial_data = {'username': request.user.username} if request.user.is_authenticated else {}
+        form = PasswordResetForm(initial=initial_data)
     
     return render(request, 'users/password_reset.html', {'form': form})
 

@@ -54,7 +54,10 @@ class PharmacyStaffForm(forms.ModelForm):
 
 
 class PasswordResetForm(forms.Form):
-    username = forms.CharField(max_length=150)
+    username = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput(attrs={'readonly': 'readonly'}) # Prevent user modification
+    )
     old_password = forms.CharField(widget=forms.PasswordInput)
     new_password = forms.CharField(widget=forms.PasswordInput)
     confirm_password = forms.CharField(widget=forms.PasswordInput)
