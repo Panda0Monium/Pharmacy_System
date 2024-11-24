@@ -77,7 +77,7 @@ def confirm_delete_staff(request, user_id):
     user = get_object_or_404(User, id=user_id)
     return render(request, 'users/delete-patient.html', {'patient': patient})
 
-
+@is_user({UserType.MANAGER})
 def delete_expired_items(request):
     expired_medicine  = Inventory.objects.filter(expiration_date__lt= date.today())
     message = "The following expired medicines have been removed: "
@@ -299,6 +299,7 @@ def account_locked(request):
     return render(request, 'webApp/account-locked.html', status=403)
 
 @api_view(['POST','GET'])
+@is_user({UserType.MANAGER})
 def add_inventory_item(request):
     if request.method == 'POST':
         try:
@@ -362,7 +363,7 @@ def prescription_activity_log(request):
     return Response({"logs": log_data}, status=status.HTTP_200_OK)
 
 
-@is_user({UserType.PHARMACIST, UserType.MANAGER})
+@is_user({UserType.PHARMACIST, UserType.MANAGER, UserType.TECHNICIAN, UserType.CASHIER})
 @api_view(['GET'])
 def check_inventory(request):
     inventory_items = Inventory.objects.all()
@@ -538,27 +539,40 @@ def order_success(request):
 
 @api_view(['POST','GET'])
 def add_to_cart(request, item_id):
-    if request.method == 'POST':
-        data = request.data
-        form = OrderInformationForm(request.POST)
-        
-        inventory = get_object_or_404(Inventory, id=item_id)
+    # Get the product from the Inventory model
+    inventory = get_object_or_404(Inventory, id=item_id)
 
-        item = OrderInformation(
-            product_name=data['product_name'],
-            product_id=inventory,
-            product_amount=data['product_amount'],
-            product_quantity=data['product_quantity'],
-            prescription_type=data['prescription_type']
-        )
-        item.save()
+    if request.method == 'POST':
+        form = OrderInformationForm(request.POST)
 
         if form.is_valid():
-            return redirect('item_added_success')
+            requested_quantity = form.cleaned_data['product_quantity']
+            
+            # Check if requested quantity is available
+            if requested_quantity > inventory.amount:
+                messages.error(
+                    request, 
+                    f"Not enough stock available. Only {inventory.amount} items are left in inventory."
+                )
+            else:
+                # Deduct the requested quantity from inventory and save the order
+                OrderInformation.objects.create(
+                    product_name=inventory.medicine,  # Use inventory product name
+                    product_id=inventory,
+                    product_amount=form.cleaned_data['product_amount'],
+                    product_quantity=requested_quantity,
+                    prescription_type=form.cleaned_data['prescription_type']
+                )
+                inventory.quantity -= requested_quantity
+                inventory.save()  # Update the inventory stock
+                messages.success(request, "Item added to cart successfully!")
+                return redirect('item_added_success')
 
     else:
-        form = OrderInformationForm()
-        return render(request, 'webApp/add-to-cart.html', {'form': form})
+        # Prefill the form with the product_name
+        form = OrderInformationForm(initial={'product_name': inventory.medicine})
+
+    return render(request, 'webApp/add-to-cart.html', {'form': form, 'inventory': inventory})
     
 
 def item_added_success(request):
