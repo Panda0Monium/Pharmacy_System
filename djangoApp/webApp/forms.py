@@ -2,7 +2,7 @@ from django.contrib.auth.forms import UserCreationForm
 
 from django import forms
 
-from webApp.models import User, Patient, UserType, OrderInformation, Inventory
+from webApp.models import User, Patient, UserType, OrderInformation, Inventory, Prescription
 
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import check_password
@@ -30,6 +30,28 @@ class PatientForm(forms.ModelForm):
         model = Patient
         fields = ['name', 'date_of_birth', 'address', 'phone_number', 'email_address', 'insurance_information']
 
+class PrescriptionForm(forms.ModelForm):
+    class Meta:
+        model = Prescription
+        fields = ['patient', 'medication', 'medication_amount', 'status']
+        widgets = {
+            'status': forms.TextInput(attrs={'readonly': 'readonly'}),  # Make the field readonly
+        }
+
+    def __init__(self, *args, **kwargs):
+        super(PrescriptionForm, self).__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.fields['status'].initial = 'not_filled'
+
+class EditPrescriptionAmountForm(forms.ModelForm):
+    class Meta:
+        model = Prescription
+        fields = ['patient', 'medication', 'medication_amount', 'status']
+        widgets = {
+            'patient': forms.TextInput(attrs={'readonly': 'readonly'}),  # Make the field readonly
+            'medication': forms.TextInput(attrs={'readonly': 'readonly'}),
+            'status': forms.TextInput(attrs={'readonly': 'readonly'}),
+        }
 
 class PharmacyStaffForm(forms.ModelForm):
     class Meta:
