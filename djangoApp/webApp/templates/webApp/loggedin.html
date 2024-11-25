@@ -44,7 +44,6 @@
                   {% csrf_token %}
                   <button type="submit" class="btn">Logout</button>
                 </form>
-                <a class="btn btn-primary ms-2" href="{% url 'register' %}">Register Staff</a>
                 <a class="btn btn-primary ms-2" href="{% url 'password_reset' %}">Reset Password</a>
               </div>
             {% endif %}
@@ -108,9 +107,17 @@
             <li class="nav-item">
               <a
                 class="nav-link {% if request.resolver_match.url_name == 'financial_report' %}nav-link-active{% endif %}"
+                href="{% url 'prescription_activity_log' %}"
+              >
+                Prescription Log
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link {% if request.resolver_match.url_name == 'financial_report' %}nav-link-active{% endif %}"
                 href="{% url 'financial_report' %}"
               >
-                Financial report
+                Financial Report
               </a>
             </li>
           </ul>

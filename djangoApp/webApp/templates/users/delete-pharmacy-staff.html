@@ -5,9 +5,10 @@
   <h1>Delete Pharmacy Staff</h1>
   <div class="alert alert-warning">
     <p>Are you sure you want to delete the following staff member?</p>
-    <p><strong>Name:</strong> {{ staff.name }}</p>
-    <p><strong>Email:</strong> {{ staff.email }}</p>
+    <p><strong>Username:</strong> {{ staff.username }}</p>
     <p><strong>Phone Number:</strong> {{ staff.phone_number }}</p>
+    <p><strong>Store Name:</strong> {{ staff.store_name }}</p>
+    <p><strong>User Type:</strong> {{ staff.user_type }}</p>
   </div>
   <form action="{% url 'delete_pharmacy_staff' staff.id %}" method="POST">
     {% csrf_token %}

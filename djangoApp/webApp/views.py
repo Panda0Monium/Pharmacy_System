@@ -118,16 +118,21 @@ def first_time_password(request):
             
             try:
                 user = User.objects.get(username=username)
+
+                if user.password != "":
+                    messages.error(request, 'You already have a password.')
+                    return redirect('login')
                 
                 user.set_password(new_password)
                 user.save()
-                messages.success(request, 'Password successfully updated!')
+                messages.success(request, 'Password created successfully!')
 
                 # Reauthenticate and log the user back in
                 user = authenticate(request=request, username=username, password=new_password)
                 if user is not None:
                     login(request, user)
 
+                return redirect('login')
             except User.DoesNotExist:
                 messages.error(request, 'User not found with the provided username!')
         else:
@@ -382,17 +387,7 @@ def update_inventory_item(request, item_id):
 @api_view(['GET'])
 def prescription_activity_log(request):
     logs = PrescriptionActivityLog.objects.all().order_by('-created_at')
-    log_data = [{
-        "pharmacist_name": log.pharmacist_name,
-        "prescription_number": log.prescription_number,
-        "patient": log.patient.name,
-        "medication": log.medication.medicine,
-        "medication_amount": log.medication_amount,
-        "created_at": log.created_at,
-        "order_number": log.order_number.id
-    } for log in logs]
-
-    return Response({"logs": log_data}, status=status.HTTP_200_OK)
+    return render(request, 'users/prescription-activity-log.html', {'logs': logs}) 
 
 
 @is_user({UserType.PHARMACIST, UserType.MANAGER, UserType.TECHNICIAN, UserType.CASHIER})
