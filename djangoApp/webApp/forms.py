@@ -16,7 +16,6 @@ class UserRegisterForm(UserCreationForm):
         model = User
         fields = ['username','email','password1','password2','user_type','phone_number']
 
-
 class InventoryForm(forms.ModelForm):
     class Meta:
         model = Inventory
@@ -81,6 +80,25 @@ class PasswordResetForm(forms.Form):
         widget=forms.TextInput(attrs={'readonly': 'readonly'}) # Prevent user modification
     )
     old_password = forms.CharField(widget=forms.PasswordInput)
+    new_password = forms.CharField(widget=forms.PasswordInput)
+    confirm_password = forms.CharField(widget=forms.PasswordInput)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        new_password = cleaned_data.get('new_password')
+        confirm_password = cleaned_data.get('confirm_password')
+        
+        if new_password and confirm_password:
+            if new_password != confirm_password:
+                raise forms.ValidationError("New passwords don't match!")
+        
+        return cleaned_data
+
+class FirstTimePasswordForm(forms.Form):
+    username = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput
+    )
     new_password = forms.CharField(widget=forms.PasswordInput)
     confirm_password = forms.CharField(widget=forms.PasswordInput)
 
