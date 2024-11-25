@@ -34,7 +34,7 @@ class Prescription(models.Model):
     )
 
     # Foreign key to link to the Patient model
-    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='prescriptions')
+    patient = models.ForeignKey(Patient, on_delete=models.SET_NULL, null=True, blank=True, related_name='prescriptions')
 
     # Medication name
     medication = models.CharField(max_length=255)
@@ -87,7 +87,7 @@ class OrderInformation(models.Model):
     ]
 
     product_name = models.CharField(max_length=200)
-    product_id = models.ForeignKey(Inventory,models.CASCADE)
+    product_id = models.ForeignKey(Inventory, on_delete=models.SET_NULL, null=True, blank=True)  # Allow null values
     product_amount = models.DecimalField(max_digits=10, decimal_places=2)  # Amount or price
     product_quantity = models.PositiveIntegerField()  # Quantity of the product ordered
     prescription_type = models.CharField(max_length=60, choices=PRESCRIPTION_CHOICES)  # Prescription or Non-Prescription
@@ -119,12 +119,12 @@ class Transaction(models.Model):
 class PrescriptionActivityLog(models.Model):
     pharmacist_name = models.CharField(max_length=100)
     prescription_number = models.CharField(max_length=50, unique=True)
-    patient = models.ForeignKey(Patient, on_delete=models.CASCADE)  # ForeignKey to Patient
-    medication = models.ForeignKey(Inventory,models.CASCADE)
+    patient = models.ForeignKey(Patient, on_delete=models.SET_NULL, null=True, blank=True)  # ForeignKey to Patient
+    medication = models.ForeignKey(Inventory, on_delete=models.SET_NULL, null=True, blank=True)
     medication_amount = models.PositiveIntegerField() #Use positive integers as medication should never go negative
     created_at = models.DateTimeField(auto_now_add=True)  # Timestamp for when the record is created
     updated_at = models.DateTimeField(auto_now=True)  # Timestamp for when the record is updated
-    order_number = models.ForeignKey(OrderInformation, on_delete=models.CASCADE)
+    order_number = models.ForeignKey(OrderInformation, on_delete=models.SET_NULL, null=True, blank=True)
 
     def __str__(self):
         return f"{self.prescription_number} - {self.patient.name} - {self.date} {self.time}"

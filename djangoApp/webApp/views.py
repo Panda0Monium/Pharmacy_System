@@ -455,8 +455,8 @@ def new_prescription(request):
                 new_log.save()
 
                 # delete placeholders
-                # inventory.delete()
-                # order.delete()
+                inventory.delete()
+                order.delete()
 
                 messages.success(request, "Prescription created successfully!")
                 return redirect('prescription')  # Redirect to a relevant page
@@ -675,7 +675,7 @@ def add_to_cart(request, item_id):
                     product_quantity=requested_quantity,
                     prescription_type=form.cleaned_data['prescription_type']
                 )
-                inventory.quantity -= requested_quantity
+                inventory.amount -= requested_quantity
                 inventory.save()  # Update the inventory stock
                 messages.success(request, "Item added to cart successfully!")
                 return redirect('item_added_success')

@@ -39,7 +39,7 @@
           <div>
             {% if user.is_authenticated %}
               <div>
-                <a class="nav-link" href="{% url 'profile' %}">Profile</a>
+                <a class="btn btn-primary ms-2" href="{% url 'profile' %}">Profile</a>
                 <form action="{% url 'logout' %}" method="post" class="d-inline">
                   {% csrf_token %}
                   <button type="submit" class="btn">Logout</button>

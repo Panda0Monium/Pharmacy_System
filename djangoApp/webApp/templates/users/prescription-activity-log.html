@@ -2,7 +2,7 @@
 
 {% block content %}
   <div class="container">
-    <h1>Prescription Activity Log</h1>
+    <h1>Prescription Log</h1>
     <table class="table table-striped">
       <thead>
         <tr>
@@ -12,6 +12,7 @@
           <th>Medication</th>
           <th>Amount</th>
           <th>Date Created</th>
+          <th>Date Updated</th>
           <th>Order Number</th>
         </tr>
       </thead>
@@ -24,6 +25,7 @@
           <td>{{ log.medication }}</td>
           <td>{{ log.medication_amount }}</td>
           <td>{{ log.created_at }}</td>
+          <td>{{ log.updated_at }}</td>
           <td>{{ log.order_number }}</td>
         </tr>
         {% empty %}
