@@ -269,3 +269,10 @@ a:hover {
   width: 100%;
   height: 100%;
 }
+
+.home-page-style {
+  background-image: url("{% static 'images/homepage.webp' %}");
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
