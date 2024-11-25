@@ -48,11 +48,15 @@ def dashboard(request):
     # low stock alert
     inventory = Inventory.objects.filter(amount__lt=10)
 
+    user = get_object_or_404(User, username = request.user)
+    user_type = user.user_type
+
     # variable to pass through alert information
     context = {
         'expired_medications': expired_medications,
         'expiring_soon': expiring_medications,
-        'low_stock': inventory
+        'low_stock': inventory,
+        'user_type': user_type
     }
     
     return render(request, 'users/dashboard.html', context)
@@ -149,6 +153,7 @@ def update_user(request, id):
     form = UserUpdateForm(instance=users)
     return render(request, 'users/update-user.html', {'form': form, 'user': users})
 
+@is_user({UserType.MANAGER, UserType.PHARMACIST, UserType.TECHNICIAN, UserType.CASHIER})
 @api_view(['GET', 'POST'])
 def create_patient(request):
     if request.method == 'POST':
@@ -174,7 +179,7 @@ def create_patient(request):
         form = PatientForm()
         return render(request, 'users/create-patient.html', {'form': form})
 
-
+@is_user({UserType.MANAGER, UserType.PHARMACIST, UserType.TECHNICIAN, UserType.CASHIER})
 @api_view(['GET', 'POST'])
 def update_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -187,7 +192,7 @@ def update_patient(request, patient_id):
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
 
-
+@is_user({UserType.MANAGER})
 @api_view(['POST', 'DELETE'])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -373,10 +378,12 @@ def check_inventory(request):
     context = {'inventory': inventory_data, 'today' : date.today()}
     return render(request,"webApp/inventory.html",context=context)
 
+@is_user({UserType.MANAGER, UserType.PHARMACIST, UserType.TECHNICIAN, UserType.CASHIER})
 def prescription(request):
-    prescriptions = Prescription.objects.all() 
+    prescriptions = Prescription.objects.all()
     return render(request, 'users/prescriptions.html', {'prescriptions': prescriptions}) 
 
+@is_user({UserType.MANAGER, UserType.PHARMACIST, UserType.TECHNICIAN, UserType.CASHIER})
 @api_view(['POST','GET'])
 def new_prescription(request):
     if request.method == 'POST':
@@ -507,7 +514,7 @@ def update_medication_amount(request):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-@is_user({UserType.PHARMACIST, UserType.MANAGER})
+@is_user({UserType.PHARMACIST})
 @api_view(['POST','GET'])
 def fill_prescription(request, prescription_number):
     try:
@@ -520,7 +527,8 @@ def fill_prescription(request, prescription_number):
         amount = int(prescription.medication_amount)
         available_medication = 0
         for item in inventory:
-            available_medication += item.amount
+            if item.expiration_date >= date.today():
+                available_medication += item.amount
         
         if available_medication >= amount:            
             # find and update inventory
@@ -617,6 +625,9 @@ def order_success(request):
 def add_to_cart(request, item_id):
     # Get the product from the Inventory model
     inventory = get_object_or_404(Inventory, id=item_id)
+    if inventory.expiration_date < date.today():
+        messages.error(request, "Cannot add expired medication to cart. Please remove expired medication.")
+        return redirect('check_inventory')
 
     if request.method == 'POST':
         form = OrderInformationForm(request.POST)
