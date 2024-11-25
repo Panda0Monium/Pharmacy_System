@@ -19,7 +19,7 @@ from webApp.models import Patient, User, UserType, Prescription, Inventory, Pres
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
 from datetime import date, datetime, timedelta
-from .forms import PasswordResetForm
+from .forms import FirstTimePasswordForm, PasswordResetForm
 from .utils import is_user
 from .utils import add_transaction
 
@@ -103,6 +103,37 @@ def register(request):
     else:
         form = UserRegisterForm()
     return render(request, 'users/registration.html', {'form': form})
+
+
+def first_time_password(request):
+    if request.method == 'POST':
+        form = FirstTimePasswordForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username']
+            new_password = form.cleaned_data['new_password']
+            
+            try:
+                user = User.objects.get(username=username)
+                
+                user.set_password(new_password)
+                user.save()
+                messages.success(request, 'Password successfully updated!')
+
+                # Reauthenticate and log the user back in
+                user = authenticate(request=request, username=username, password=new_password)
+                if user is not None:
+                    login(request, user)
+
+            except User.DoesNotExist:
+                messages.error(request, 'User not found with the provided username!')
+        else:
+            messages.error(request, 'Passwords should match!')
+    else:
+        initial_data = {}
+        form = FirstTimePasswordForm(initial=initial_data)
+    
+    return render(request, 'users/first_time_password.html', {'form': form})
+
 
 @is_user({UserType.MANAGER,UserType.PHARMACIST,UserType.TECHNICIAN,UserType.CASHIER})
 def password_reset(request):
@@ -225,7 +256,6 @@ def create_pharmacy_staff(request):
         form = PharmacyStaffForm(request.POST)
         if form.is_valid():
             staff_user = form.save(commit=False)
-            staff_user.user_type = UserType.STAFF 
             staff_user.save()
             messages.success(request, 'Pharmacy staff account created successfully.')
             return redirect('staff')
