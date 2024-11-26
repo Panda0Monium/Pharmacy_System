@@ -6,6 +6,7 @@ from django.db.models.functions import TruncMonth
 from django.conf.urls import handler403
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.views.generic import ListView
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -228,7 +229,7 @@ def update_patient(request, patient_id):
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
 
-@is_user({UserType.MANAGER})
+@is_user({UserType.MANAGER, UserType.PHARMACIST})
 @api_view(['POST', 'DELETE'])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -605,16 +606,7 @@ def pick_up_prescription(request, prescription_number):
         
         # update log
         log = get_object_or_404(PrescriptionActivityLog, prescription_number=prescription.prescription_number)
-        order = OrderInformation(
-                product_name = prescription.medication,
-                product_id = log.medication,
-                product_amount = prescription.medication_amount,
-                product_quantity = prescription.medication_amount,
-                prescription_type = "Prescription"
-            )
-        order.save()
         log.updated_at = datetime.now()
-        log.order_number = order
         log.save()
         
         return redirect('prescription')
@@ -693,7 +685,7 @@ def add_to_cart(request, item_id):
 def item_added_success(request):
     return render(request, 'webApp/item-added-success.html')
 
-
+@method_decorator(is_user({UserType.MANAGER}), name='dispatch')
 class TransactionListView(ListView):
     model =  Transaction
     context_object_name = 'transactions'
