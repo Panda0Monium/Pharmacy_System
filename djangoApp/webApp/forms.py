@@ -139,7 +139,8 @@ class OrderInformationForm(forms.ModelForm):
         model = OrderInformation
         fields = ['product_name', 'product_amount', 'product_quantity', 'prescription_type']
         widgets = {
-            'product_name': forms.TextInput(attrs={'readonly': 'readonly'}),  # Make the field readonly
+            'product_name': forms.TextInput(attrs={'readonly': 'readonly'}),
+            'prescription_type': forms.TextInput(attrs={'readonly': 'readonly'})  # Make the field readonly
         }
 
 

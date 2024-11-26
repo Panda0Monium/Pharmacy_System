@@ -400,7 +400,8 @@ def check_inventory(request):
         "item": item.item,
         "amount": item.amount,
         "expiration_date": item.expiration_date,
-        "id": item.id
+        "id": item.id,
+        "prescription_type": item.prescription_type
     } for item in inventory_items]
     context = {'inventory': inventory_data, 'today' : date.today()}
     return render(request,"webApp/inventory.html",context=context)
@@ -684,7 +685,7 @@ def add_to_cart(request, item_id):
 
     else:
         # Prefill the form with the product_name
-        form = OrderInformationForm(initial={'product_name': inventory.item})
+        form = OrderInformationForm(initial={'product_name': inventory.item,'prescription_type': inventory.prescription_type })
 
     return render(request, 'webApp/add-to-cart.html', {'form': form, 'inventory': inventory})
     
