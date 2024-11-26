@@ -12,7 +12,7 @@
         <p>The following medications have expired:</p>
         <ul>
           {% for med in expired_medications %}
-          <li>{{ med.medicine }} - Expired on {{ med.expiration_date }}</li>
+          <li>{{ med.item }} - Expired on {{ med.expiration_date }}</li>
           {% endfor %}
         </ul>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -25,7 +25,7 @@
       <p>The following medications will expire soon:</p>
       <ul>
         {% for med in expiring_soon %}
-        <li>{{ med.medicine }} - Expires on {{ med.expiration_date }}</li>
+        <li>{{ med.item }} - Expires on {{ med.expiration_date }}</li>
         {% endfor %}
       </ul>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -38,7 +38,7 @@
         <p>The following medications have low stock:</p>
         <ul>
           {% for med in low_stock %}
-          <li>{{ med.medicine }} - Amount {{ med.amount }}</li>
+          <li>{{ med.item }} - Amount {{ med.amount }}</li>
           {% endfor %}
         </ul>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
