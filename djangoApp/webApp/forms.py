@@ -28,6 +28,9 @@ class PatientForm(forms.ModelForm):
     class Meta:
         model = Patient
         fields = ['name', 'date_of_birth', 'address', 'phone_number', 'email_address', 'insurance_information']
+        widgets = {
+            'date_of_birth': forms.DateInput(attrs={'type':'date'})
+        }
 
 class PrescriptionForm(forms.ModelForm):
     class Meta:
