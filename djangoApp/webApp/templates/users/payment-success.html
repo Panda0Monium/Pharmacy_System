@@ -13,7 +13,7 @@
     {% endif %}
 
     <div class="d-flex justify-content-center gap-3 mt-4">
-        <a href="{% url 'generate_receipt' %}" class="btn btn-secondary">Generate Receipt</a>
+        <a href="{% url 'generate_receipt' receipt.id %}" class="btn btn-secondary">Generate Receipt</a>
     </div>
 </div>
 {% endblock content %}
