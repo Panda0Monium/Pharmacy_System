@@ -5,7 +5,7 @@
     <table class="table table-striped">
       <thead>
         <tr>
-          <th>Medicine</th>
+          <th>Item</th>
           <th>Amount</th>
           <th>Expiration Date</th>
           <th>Actions</th>
@@ -14,7 +14,7 @@
       <tbody>
         {% for item in inventory %}
         <tr>
-          <td>{{ item.medicine }}</td>
+          <td>{{ item.item }}</td>
           <td>{{ item.amount }}</td>
           <td>{{ item.expiration_date }}</td>
           <td>

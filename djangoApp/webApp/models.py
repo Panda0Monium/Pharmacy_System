@@ -53,7 +53,7 @@ class Prescription(models.Model):
 
 class Inventory(models.Model):
     # Medicine name
-    medicine = models.CharField(max_length=255)
+    item = models.CharField(max_length=255)
 
     # Amount available
     amount = models.PositiveIntegerField()  # Use PositiveIntegerField for non-negative values
@@ -61,8 +61,16 @@ class Inventory(models.Model):
     # Expiration date
     expiration_date = models.DateField()
 
+    # Prescription/ Non-Prescription
+    PRESCRIPTION_CHOICES = [
+        ('prescription', 'Prescription'),
+        ('non-prescription', 'Non-Prescription'),
+    ]
+
+    prescription_type = models.CharField(max_length=60, choices=PRESCRIPTION_CHOICES, default="prescription")  # Prescription or Non-Prescription
+
     def __str__(self):
-        return f"{self.medicine} - {self.amount} units"
+        return f"{self.item} - {self.amount} units"
 
 class UserType(models.TextChoices):
     MANAGER = 'M', 'Manager'

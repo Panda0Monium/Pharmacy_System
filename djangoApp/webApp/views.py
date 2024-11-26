@@ -87,7 +87,7 @@ def delete_expired_items(request):
     message = "The following expired medicines have been removed: "
     em_names = []
     for inventory_item in expired_medicine:
-        em_names.append(inventory_item.medicine)
+        em_names.append(inventory_item.item)
         inventory_item.delete()
         add_transaction(TransactionType.INVENTORY_REMOVE, f"Expired {inventory_item} removed from inventory")
 
@@ -344,14 +344,16 @@ def add_inventory_item(request):
     if request.method == 'POST':
         try:
             data = request.data
-            medicine = data['medicine']
+            item = data['item']
             amount = data['amount']
             expiration_date = data['expiration_date']
+            prescription = data['prescription_type']
 
             inventory_item = Inventory(
-                medicine=medicine,
+                item=item,
                 amount=amount,
-                expiration_date=expiration_date
+                expiration_date=expiration_date,
+                prescription_type=prescription
             )
             inventory_item.save()
             add_transaction(TransactionType.INVENTORY_ADD,f"New inventory item {inventory_item} added")
@@ -370,7 +372,7 @@ def update_inventory_item(request, item_id):
     
     try:
         inventory_item = get_object_or_404(Inventory, id=item_id)
-        inventory_item.medicine = data['medicine']
+        inventory_item.item = data['item']
         inventory_item.amount = data['amount']
         inventory_item.expiration_date = data['expiration_date']
         inventory_item.save()
@@ -395,7 +397,7 @@ def prescription_activity_log(request):
 def check_inventory(request):
     inventory_items = Inventory.objects.all()
     inventory_data = [{
-        "medicine": item.medicine,
+        "item": item.item,
         "amount": item.amount,
         "expiration_date": item.expiration_date,
         "id": item.id
@@ -430,7 +432,7 @@ def new_prescription(request):
                 # add new log
                 # need placeholder inventory and order for log, will update to actual when available later
                 inventory = Inventory.objects.create(
-                    medicine = "placeholder",
+                    item = "placeholder",
                     amount = 0,
                     expiration_date = "2025-01-01"
                 )
@@ -548,7 +550,7 @@ def fill_prescription(request, prescription_number):
             messages.error(request, "Prescription is already filled.")
             return redirect('prescription', prescription_number=prescription_number)
 
-        inventory = Inventory.objects.filter(medicine = prescription.medication)
+        inventory = Inventory.objects.filter(item = prescription.medication)
         amount = int(prescription.medication_amount)
         available_medication = 0
         for item in inventory:
@@ -558,7 +560,7 @@ def fill_prescription(request, prescription_number):
         if available_medication >= amount:            
             # find and update inventory
             while (amount != 0):
-                inventory = Inventory.objects.filter(medicine=prescription.medication).order_by('expiration_date').first()
+                inventory = Inventory.objects.filter(item=prescription.medication).order_by('expiration_date').first()
                 if (amount > inventory.amount):
                     amount = amount - inventory.amount
                     inventory.delete()
@@ -669,7 +671,7 @@ def add_to_cart(request, item_id):
             else:
                 # Deduct the requested quantity from inventory and save the order
                 OrderInformation.objects.create(
-                    product_name=inventory.medicine,  # Use inventory product name
+                    product_name=inventory.item,  # Use inventory product name
                     product_id=inventory,
                     product_amount=form.cleaned_data['product_amount'],
                     product_quantity=requested_quantity,
@@ -682,7 +684,7 @@ def add_to_cart(request, item_id):
 
     else:
         # Prefill the form with the product_name
-        form = OrderInformationForm(initial={'product_name': inventory.medicine})
+        form = OrderInformationForm(initial={'product_name': inventory.item})
 
     return render(request, 'webApp/add-to-cart.html', {'form': form, 'inventory': inventory})
     
