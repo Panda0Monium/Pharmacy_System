@@ -1,4 +1,4 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, User
 from django.db import models
 from django.utils.timezone import now
 
@@ -123,7 +123,6 @@ class Transaction(models.Model):
     quantity = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(default=now)
 
-
 class PrescriptionActivityLog(models.Model):
     pharmacist_name = models.CharField(max_length=100)
     prescription_number = models.CharField(max_length=50, unique=True)
@@ -142,4 +141,12 @@ class PrescriptionActivityLog(models.Model):
         verbose_name_plural = "Prescription Activity Logs"
         ordering = ['created_at']
 
+class Receipt(models.Model):
+    order_data = models.JSONField()  # Store cart details as JSON
+    user = models.ForeignKey(User, on_delete=models.CASCADE)  # Associate receipt with a user
+    payment_method = models.CharField(max_length=50)  # e.g., "cash" or "card"
+    total_amount = models.DecimalField(max_digits=10, decimal_places=2)  # Total paid
+    created_at = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self):
+        return f"Receipt #{self.id} for {self.user.username}"

@@ -14,7 +14,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm, CollectSignatureForm, UserUpdateForm, PrescriptionForm, EditPrescriptionAmountForm
-from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation, TransactionType, Transaction
+from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation, TransactionType, Transaction, Receipt
 
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
@@ -824,20 +824,73 @@ def payment(request):
     return render(request, 'users/payment.html')
 
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 def card_payment(request):
-    orders = OrderInformation.objects.all()  
+    orders = OrderInformation.objects.filter(product_id__isnull=False)
+
+    if not orders.exists():
+        messages.error(request, "Your cart is empty.")
+        return redirect('checkout')
+
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
     product_quantity_total = sum(order.product_quantity for order in orders)
+
     if request.method == 'POST':
         form = PaymentInformationForm(request.POST)
+
         if form.is_valid():
             first_name = form.cleaned_data["first_name"]
             last_name = form.cleaned_data["last_name"]
             card_number = form.cleaned_data["card_number"][-4:]
-            payment_info = f"card ending with {card_number}" # add cash payment move to payment 
-            message = f"{first_name} {last_name} successfully placed an order of amount {grand_total} via " + payment_info
-            add_transaction(TransactionType.PURCHASE, message,grand_total,product_quantity_total)
-            return render(request, 'users/payment-success.html', {'grand_total': grand_total})
+            payment_info = f"card ending with {card_number}"
+
+            try:
+                # Prepare order data and convert Decimal to float
+                order_data = [
+                    {
+                        "product_name": order.product_name,
+                        "product_id": order.product_id.id,
+                        "product_amount": float(order.product_amount),  # Convert to float
+                        "product_quantity": order.product_quantity,
+                        "prescription_type": order.prescription_type,
+                        "item_total": float(order.product_amount * order.product_quantity)  # Convert to float
+                    }
+                    for order in orders
+                ]
+                # Convert grand_total to float
+                grand_total_float = float(grand_total)
+
+                # Log debug information
+                logger.debug("Order Data: %s", order_data)
+                logger.debug("Grand Total: %s", grand_total_float)
+                logger.debug("User: %s", request.user)
+
+                # Create receipt
+                receipt = Receipt.objects.create(
+                    order_data=order_data,
+                    user=request.user,
+                    payment_method="Card",
+                    total_amount=grand_total_float
+                )
+                logger.debug("Receipt created successfully: %s", receipt)
+
+                # Clear the cart
+                orders.delete()
+
+                # Add transaction log
+                message = f"{first_name} {last_name} successfully placed an order of amount {grand_total} via {payment_info}"
+                add_transaction(TransactionType.PURCHASE, message, grand_total, product_quantity_total)
+
+                # Pass receipt ID to the success page
+                return redirect('payment_success', receipt_id=receipt.id)
+            except Exception as e:
+                logger.error("Error creating receipt: %s", str(e))
+                messages.error(request, f"An error occurred while processing your payment: {str(e)}")
+                return redirect('checkout')
+
     else:
         form = PaymentInformationForm()
 
@@ -845,68 +898,105 @@ def card_payment(request):
 
 
 def cash_payment(request):
-    orders = OrderInformation.objects.all()
+    # Filter orders for the logged-in user
+    orders = OrderInformation.objects.filter(product_id__isnull=False)
+
+    # Ensure orders exist
+    if not orders.exists():
+        messages.error(request, "Your cart is empty.")
+        return redirect('checkout')
+
+    # Calculate totals
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
     change_due = None
     error_message = None
 
     if request.method == "POST":
         cash_received = request.POST.get("cash_received")
+
         try:
-            cash_received = Decimal(cash_received)  # Ensure we use Decimal for precision with money
+            # Ensure cash_received is a valid Decimal
+            cash_received = Decimal(cash_received)
             if cash_received >= grand_total:
                 change_due = cash_received - grand_total
-                # Store the values in the session
-                request.session['grand_total'] = str(grand_total)
-                request.session['change_due'] = str(change_due)
-                return redirect('payment_success')
+
+                try:
+                    # Prepare order data
+                    order_data = [
+                        {
+                            "product_name": order.product_name,
+                            "product_id": order.product_id.id,
+                            "product_amount": float(order.product_amount),  # Convert to float
+                            "product_quantity": order.product_quantity,
+                            "prescription_type": order.prescription_type,
+                            "item_total": float(order.product_amount * order.product_quantity)  # Convert to float
+                        }
+                        for order in orders
+                    ]
+                    # Convert grand_total to float
+                    grand_total_float = float(grand_total)
+
+                    # Log debug information
+                    logger.debug("Order Data: %s", order_data)
+                    logger.debug("Grand Total: %s", grand_total_float)
+                    logger.debug("User: %s", request.user)
+                    logger.debug("Change Due: %s", change_due)
+
+                    # Create receipt
+                    receipt = Receipt.objects.create(
+                        order_data=order_data,
+                        user=request.user,
+                        payment_method="Cash",
+                        total_amount=grand_total_float
+                    )
+                    logger.debug("Receipt created successfully: %s", receipt)
+
+                    # Clear the cart
+                    orders.delete()
+
+                    # Store payment details in the session for the success page
+                    request.session['grand_total'] = str(grand_total)
+                    request.session['change_due'] = str(change_due)
+
+                    return redirect('payment_success', receipt_id=receipt.id)
+                except Exception as e:
+                    logger.error("Error creating receipt: %s", str(e))
+                    messages.error(request, f"An error occurred while saving the receipt: {str(e)}")
+                    return redirect('checkout')
             else:
                 error_message = "The amount received is less than the total amount due."
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as e:
+            logger.error("Invalid cash received input: %s", str(e))
             error_message = "Please enter a valid number for the amount received."
 
     return render(request, "users/cash-payment.html", {
         'grand_total': grand_total,
         'error_message': error_message,
-    })
-
-
-def payment_success(request):
-    grand_total = request.session.get('grand_total')  # Retrieve grand_total from the session
-    change_due = request.session.get('change_due')  # Retrieve change_due from the session
-    
-    # Convert the values back to Decimal
-    grand_total = Decimal(grand_total) if grand_total else None
-    change_due = Decimal(change_due) if change_due else None
-
-    return render(request, 'users/payment-success.html', {
-        'grand_total': grand_total,
         'change_due': change_due,
     })
 
 
-def generate_receipt(request):
-    orders = OrderInformation.objects.all()
+def payment_success(request, receipt_id):
+    receipt = get_object_or_404(Receipt, id=receipt_id, user=request.user)
 
-    order_data = []
-    grand_total = 0
+    return render(request, 'users/payment-success.html', {
+        'receipt': receipt
+    })
 
-    for order in orders:
-        item_total = order.product_amount * order.product_quantity
-        grand_total += item_total
 
-        order_data.append({
-            'product_name': order.product_name,
-            'product_id': order.product_id.id,
-            'product_amount': order.product_amount, 
-            'product_quantity': order.product_quantity,
-            'prescription_type': order.prescription_type,
-            'item_total': item_total
-        })
+def generate_receipt(request, receipt_id):
+    # Fetch the receipt by ID
+    receipt = get_object_or_404(Receipt, id=receipt_id, user=request.user)
+
+    # Extract order data and grand total from the receipt
+    order_data = receipt.order_data
+    grand_total = receipt.total_amount
 
     context = {
         'orders': order_data,
-        'grand_total': grand_total
+        'grand_total': grand_total,
+        'payment_method': receipt.payment_method,
+        'created_at': receipt.created_at,
     }
 
     return render(request, 'users/generate-receipt.html', context)
