@@ -554,7 +554,7 @@ def fill_prescription(request, prescription_number):
             messages.error(request, "Prescription is already filled.")
             return redirect('prescription', prescription_number=prescription_number)
 
-        inventory = Inventory.objects.filter(item = prescription.medication)
+        inventory = Inventory.objects.filter(item = prescription.medication, expiration_date__gte=date.today())
         amount = int(prescription.medication_amount)
         available_medication = 0
         for item in inventory:
@@ -564,7 +564,7 @@ def fill_prescription(request, prescription_number):
         if available_medication >= amount:            
             # find and update inventory
             while (amount != 0):
-                inventory = Inventory.objects.filter(item=prescription.medication).order_by('expiration_date').first()
+                inventory = Inventory.objects.filter(item=prescription.medication, expiration_date__gte=date.today()).order_by('expiration_date').first()
                 if (amount > inventory.amount):
                     amount = amount - inventory.amount
                     inventory.delete()
