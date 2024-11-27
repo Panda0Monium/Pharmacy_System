@@ -24,6 +24,8 @@ from .forms import FirstTimePasswordForm, PasswordResetForm
 from .utils import is_user
 from .utils import add_transaction
 
+import logging
+
 @api_view(['GET'])
 def home(request):
     return render(request, 'webApp/home.html')
@@ -552,7 +554,7 @@ def fill_prescription(request, prescription_number):
             messages.error(request, "Prescription is already filled.")
             return redirect('prescription', prescription_number=prescription_number)
 
-        inventory = Inventory.objects.filter(item = prescription.medication)
+        inventory = Inventory.objects.filter(item = prescription.medication, expiration_date__gte=date.today())
         amount = int(prescription.medication_amount)
         available_medication = 0
         for item in inventory:
@@ -562,7 +564,7 @@ def fill_prescription(request, prescription_number):
         if available_medication >= amount:            
             # find and update inventory
             while (amount != 0):
-                inventory = Inventory.objects.filter(item=prescription.medication).order_by('expiration_date').first()
+                inventory = Inventory.objects.filter(item=prescription.medication, expiration_date__gte=date.today()).order_by('expiration_date').first()
                 if (amount > inventory.amount):
                     amount = amount - inventory.amount
                     inventory.delete()
@@ -798,25 +800,29 @@ def checkout(request):
     orders = OrderInformation.objects.all()
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
     
-    if request.method == 'POST':
-        form = CollectSignatureForm(request.POST)
-        if form.is_valid():
-            return redirect('payment')
-    else:
-        form = CollectSignatureForm()
+    # Check if there are any prescription items in the order
+    has_prescription = OrderInformation.objects.filter(prescription_type='prescription').exists()
+    form = None  # Initialize as None
+
+    if has_prescription:
+        if request.method == 'POST':
+            form = CollectSignatureForm(request.POST)
+            if form.is_valid():
+                # Proceed to payment only if the form is valid
+                return redirect('payment')
+        else:
+            # Provide an empty form for GET requests
+            form = CollectSignatureForm()
 
     return render(request, 'users/checkout.html', {
         'orders': orders,
         'grand_total': grand_total,
-        'form': form
+        'form': form,
+        'has_prescription': has_prescription,  # Pass this flag for template logic
     })
-
 
 def payment(request):
     return render(request, 'users/payment.html')
-
-
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -834,8 +840,6 @@ def card_payment(request):
         form = PaymentInformationForm(request.POST)
 
         if form.is_valid():
-            first_name = form.cleaned_data["first_name"]
-            last_name = form.cleaned_data["last_name"]
             card_number = form.cleaned_data["card_number"][-4:]
             payment_info = f"card ending with {card_number}"
 
@@ -873,7 +877,7 @@ def card_payment(request):
                 orders.delete()
 
                 # Add transaction log
-                message = f"{first_name} {last_name} successfully placed an order of amount {grand_total} via {payment_info}"
+                message = f"Purchase of {grand_total} via {payment_info}"
                 add_transaction(TransactionType.PURCHASE, message, grand_total, product_quantity_total)
 
                 # Pass receipt ID to the success page
@@ -900,6 +904,7 @@ def cash_payment(request):
 
     # Calculate totals
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
+    product_quantity_total = sum(order.product_quantity for order in orders)
     change_due = None
     error_message = None
 
@@ -946,10 +951,14 @@ def cash_payment(request):
                     # Clear the cart
                     orders.delete()
 
+                    message = f"Purchase of {grand_total} via cash"
+                    add_transaction(TransactionType.PURCHASE, message, grand_total, product_quantity_total)
+
                     # Store payment details in the session for the success page
                     request.session['grand_total'] = str(grand_total)
                     request.session['change_due'] = str(change_due)
 
+                    messages.success(request, f"Please return ${change_due} to customer.")
                     return redirect('payment_success', receipt_id=receipt.id)
                 except Exception as e:
                     logger.error("Error creating receipt: %s", str(e))
