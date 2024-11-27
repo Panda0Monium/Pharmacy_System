@@ -5,7 +5,7 @@
   <div class="container mt-5">
     <h1>Checkout</h1>
 
-    {% if form.signature.errors %}
+    {% if form and form.signature.errors %}
       <div class="alert alert-danger">
         {{ form.signature.errors.0 }}
       </div>
@@ -36,23 +36,33 @@
 
     <h3 class="mt-4">Grand Total: ${{ grand_total }}</h3>
 
-    <form method="POST" novalidate>
-      {% csrf_token %}
-      <div class="form-group">
-        {{ form.signature.label_tag }}
-        {{ form.signature }}
-        {% if form.signature.errors %}
-          <div class="text-danger">{{ form.signature.errors.0 }}</div>
-        {% endif %}
-      </div>
+    {% if form %}
+      <form method="POST" novalidate>
+        {% csrf_token %}
+        <div class="form-group">
+          {{ form.signature.label_tag }}
+          {{ form.signature }}
+          {% if form.signature.errors %}
+            <div class="text-danger">{{ form.signature.errors.0 }}</div>
+          {% endif %}
+        </div>
 
+        <div class="d-flex justify-content-between">
+          <!-- Back to Cart Button -->
+          <a href="{% url 'check_inventory' %}" class="btn btn-secondary">Back to Cart</a>
+
+          <!-- Proceed to Payment Button -->
+          <button type="submit" class="btn btn-submit">Proceed to Payment</button>
+        </div>
+      </form>
+    {% else %}
       <div class="d-flex justify-content-between">
         <!-- Back to Cart Button -->
         <a href="{% url 'check_inventory' %}" class="btn btn-secondary">Back to Cart</a>
-
-        <!-- Proceed to Payment Button -->
-        <button type="submit" class="btn btn-submit">Proceed to Payment</button>
+        
+        <!-- Proceed without signature -->
+        <a href="{% url 'payment' %}" class="btn btn-submit">Proceed to Payment</a>
       </div>
-    </form>
+    {% endif %}
   </div>
 {% endblock %}

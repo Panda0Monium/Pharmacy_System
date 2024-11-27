@@ -14,5 +14,8 @@
       {{ form|crispy }} 
       <button type="submit" class="btn btn-submit">Submit Payment</button>
     </form>
+    <div class="mt-4">
+      <a href="{% url 'payment' %}" class="btn btn-secondary">Back to Payment Options</a>
+    </div>
   </div>
 {% endblock %}

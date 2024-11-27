@@ -25,8 +25,8 @@
             <tr>
                 <td style="padding: 8px; border-bottom: 1px solid #ddd;">{{ order.product_name }}</td>
                 <td style="padding: 8px; text-align: center; border-bottom: 1px solid #ddd;">{{ order.product_quantity }}</td>
-                <td style="padding: 8px; text-align: right; border-bottom: 1px solid #ddd;">${{ order.product_amount }}</td>
-                <td style="padding: 8px; text-align: right; border-bottom: 1px solid #ddd;">${{ order.item_total }}</td>
+                <td style="padding: 8px; text-align: right; border-bottom: 1px solid #ddd;">${{ order.product_amount|floatformat:2 }}</td>
+                <td style="padding: 8px; text-align: right; border-bottom: 1px solid #ddd;">${{ order.item_total|floatformat:2 }}</td>
             </tr>
             {% endfor %}
         </tbody>
