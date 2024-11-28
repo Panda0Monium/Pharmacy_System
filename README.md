@@ -22,3 +22,30 @@ This folder holds design elements for the frontend such as images in the images 
 
 #### templates
 This folder holds all the HTML files for our frontend pages. Each HTML is a separate page. There are two folders: users and webApp. There is no system to determine where our HTMLs are held, but most of them are in the users folder.
+
+## How to build and run
+### Requirements
+Before you begin, ensure you have the following installed on your machine:
+- Python 3.12
+- pip (Python package manager)
+
+### Installation
+Run the following commands:
+
+- Install all the dependencies and frameworks
+
+```pip install -r requirements.txt```
+
+- Switch to django directory
+
+```cd djangoApp```
+
+- Create the database
+
+```python manage.py migrate```
+
+- Run the server
+
+```python manage.py runserver ```
+
+The server should be running on localhost:8080
