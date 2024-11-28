@@ -6,6 +6,7 @@ from django.db.models.functions import TruncMonth
 from django.conf.urls import handler403
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.views.generic import ListView
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -14,7 +15,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from webApp.forms import UserRegisterForm, PharmacyStaffForm, PatientForm, OrderInformationForm, InventoryForm, PaymentInformationForm, CollectSignatureForm, UserUpdateForm, PrescriptionForm, EditPrescriptionAmountForm
-from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation, TransactionType, Transaction
+from webApp.models import Patient, User, UserType, Prescription, Inventory, PrescriptionActivityLog, UserType, OrderInformation, TransactionType, Transaction, Receipt
 
 from django.http import JsonResponse
 from axes.handlers.proxy import AxesProxyHandler
@@ -22,6 +23,8 @@ from datetime import date, datetime, timedelta
 from .forms import FirstTimePasswordForm, PasswordResetForm
 from .utils import is_user
 from .utils import add_transaction
+
+import logging
 
 @api_view(['GET'])
 def home(request):
@@ -87,7 +90,7 @@ def delete_expired_items(request):
     message = "The following expired medicines have been removed: "
     em_names = []
     for inventory_item in expired_medicine:
-        em_names.append(inventory_item.medicine)
+        em_names.append(inventory_item.item)
         inventory_item.delete()
         add_transaction(TransactionType.INVENTORY_REMOVE, f"Expired {inventory_item} removed from inventory")
 
@@ -228,7 +231,7 @@ def update_patient(request, patient_id):
     form = PatientForm(instance=patient)
     return render(request, 'users/update-patient.html', {'form': form, 'patient': patient})
 
-@is_user({UserType.MANAGER})
+@is_user({UserType.MANAGER, UserType.PHARMACIST})
 @api_view(['POST', 'DELETE'])
 def delete_patient(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
@@ -344,14 +347,16 @@ def add_inventory_item(request):
     if request.method == 'POST':
         try:
             data = request.data
-            medicine = data['medicine']
+            item = data['item']
             amount = data['amount']
             expiration_date = data['expiration_date']
+            prescription = data['prescription_type']
 
             inventory_item = Inventory(
-                medicine=medicine,
+                item=item,
                 amount=amount,
-                expiration_date=expiration_date
+                expiration_date=expiration_date,
+                prescription_type=prescription
             )
             inventory_item.save()
             add_transaction(TransactionType.INVENTORY_ADD,f"New inventory item {inventory_item} added")
@@ -370,7 +375,7 @@ def update_inventory_item(request, item_id):
     
     try:
         inventory_item = get_object_or_404(Inventory, id=item_id)
-        inventory_item.medicine = data['medicine']
+        inventory_item.item = data['item']
         inventory_item.amount = data['amount']
         inventory_item.expiration_date = data['expiration_date']
         inventory_item.save()
@@ -395,10 +400,11 @@ def prescription_activity_log(request):
 def check_inventory(request):
     inventory_items = Inventory.objects.all()
     inventory_data = [{
-        "medicine": item.medicine,
+        "item": item.item,
         "amount": item.amount,
         "expiration_date": item.expiration_date,
-        "id": item.id
+        "id": item.id,
+        "prescription_type": item.prescription_type
     } for item in inventory_items]
     context = {'inventory': inventory_data, 'today' : date.today()}
     return render(request,"webApp/inventory.html",context=context)
@@ -430,7 +436,7 @@ def new_prescription(request):
                 # add new log
                 # need placeholder inventory and order for log, will update to actual when available later
                 inventory = Inventory.objects.create(
-                    medicine = "placeholder",
+                    item = "placeholder",
                     amount = 0,
                     expiration_date = "2025-01-01"
                 )
@@ -548,7 +554,7 @@ def fill_prescription(request, prescription_number):
             messages.error(request, "Prescription is already filled.")
             return redirect('prescription', prescription_number=prescription_number)
 
-        inventory = Inventory.objects.filter(medicine = prescription.medication)
+        inventory = Inventory.objects.filter(item = prescription.medication, expiration_date__gte=date.today())
         amount = int(prescription.medication_amount)
         available_medication = 0
         for item in inventory:
@@ -558,7 +564,7 @@ def fill_prescription(request, prescription_number):
         if available_medication >= amount:            
             # find and update inventory
             while (amount != 0):
-                inventory = Inventory.objects.filter(medicine=prescription.medication).order_by('expiration_date').first()
+                inventory = Inventory.objects.filter(item=prescription.medication, expiration_date__gte=date.today()).order_by('expiration_date').first()
                 if (amount > inventory.amount):
                     amount = amount - inventory.amount
                     inventory.delete()
@@ -602,16 +608,7 @@ def pick_up_prescription(request, prescription_number):
         
         # update log
         log = get_object_or_404(PrescriptionActivityLog, prescription_number=prescription.prescription_number)
-        order = OrderInformation(
-                product_name = prescription.medication,
-                product_id = log.medication,
-                product_amount = prescription.medication_amount,
-                product_quantity = prescription.medication_amount,
-                prescription_type = "Prescription"
-            )
-        order.save()
         log.updated_at = datetime.now()
-        log.order_number = order
         log.save()
         
         return redirect('prescription')
@@ -669,7 +666,7 @@ def add_to_cart(request, item_id):
             else:
                 # Deduct the requested quantity from inventory and save the order
                 OrderInformation.objects.create(
-                    product_name=inventory.medicine,  # Use inventory product name
+                    product_name=inventory.item,  # Use inventory product name
                     product_id=inventory,
                     product_amount=form.cleaned_data['product_amount'],
                     product_quantity=requested_quantity,
@@ -682,7 +679,7 @@ def add_to_cart(request, item_id):
 
     else:
         # Prefill the form with the product_name
-        form = OrderInformationForm(initial={'product_name': inventory.medicine})
+        form = OrderInformationForm(initial={'product_name': inventory.item,'prescription_type': inventory.prescription_type })
 
     return render(request, 'webApp/add-to-cart.html', {'form': form, 'inventory': inventory})
     
@@ -690,7 +687,7 @@ def add_to_cart(request, item_id):
 def item_added_success(request):
     return render(request, 'webApp/item-added-success.html')
 
-
+@method_decorator(is_user({UserType.MANAGER}), name='dispatch')
 class TransactionListView(ListView):
     model =  Transaction
     context_object_name = 'transactions'
@@ -803,38 +800,93 @@ def checkout(request):
     orders = OrderInformation.objects.all()
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
     
-    if request.method == 'POST':
-        form = CollectSignatureForm(request.POST)
-        if form.is_valid():
-            return redirect('payment')
-    else:
-        form = CollectSignatureForm()
+    # Check if there are any prescription items in the order
+    has_prescription = OrderInformation.objects.filter(prescription_type='prescription').exists()
+    form = None  # Initialize as None
+
+    if has_prescription:
+        if request.method == 'POST':
+            form = CollectSignatureForm(request.POST)
+            if form.is_valid():
+                # Proceed to payment only if the form is valid
+                return redirect('payment')
+        else:
+            # Provide an empty form for GET requests
+            form = CollectSignatureForm()
 
     return render(request, 'users/checkout.html', {
         'orders': orders,
         'grand_total': grand_total,
-        'form': form
+        'form': form,
+        'has_prescription': has_prescription,  # Pass this flag for template logic
     })
-
 
 def payment(request):
     return render(request, 'users/payment.html')
 
+logger = logging.getLogger(__name__)
 
 def card_payment(request):
-    orders = OrderInformation.objects.all()  
+    orders = OrderInformation.objects.filter(product_id__isnull=False)
+
+    if not orders.exists():
+        messages.error(request, "Your cart is empty.")
+        return redirect('checkout')
+
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
     product_quantity_total = sum(order.product_quantity for order in orders)
+
     if request.method == 'POST':
         form = PaymentInformationForm(request.POST)
+
         if form.is_valid():
-            first_name = form.cleaned_data["first_name"]
-            last_name = form.cleaned_data["last_name"]
             card_number = form.cleaned_data["card_number"][-4:]
-            payment_info = f"card ending with {card_number}" # add cash payment move to payment 
-            message = f"{first_name} {last_name} successfully placed an order of amount {grand_total} via " + payment_info
-            add_transaction(TransactionType.PURCHASE, message,grand_total,product_quantity_total)
-            return render(request, 'users/payment-success.html', {'grand_total': grand_total})
+            payment_info = f"card ending with {card_number}"
+
+            try:
+                # Prepare order data and convert Decimal to float
+                order_data = [
+                    {
+                        "product_name": order.product_name,
+                        "product_id": order.product_id.id,
+                        "product_amount": float(order.product_amount),  # Convert to float
+                        "product_quantity": order.product_quantity,
+                        "prescription_type": order.prescription_type,
+                        "item_total": float(order.product_amount * order.product_quantity)  # Convert to float
+                    }
+                    for order in orders
+                ]
+                # Convert grand_total to float
+                grand_total_float = float(grand_total)
+
+                # Log debug information
+                logger.debug("Order Data: %s", order_data)
+                logger.debug("Grand Total: %s", grand_total_float)
+                logger.debug("User: %s", request.user)
+
+                # Create receipt
+                receipt = Receipt.objects.create(
+                    order_data=order_data,
+                    user=request.user,
+                    payment_method="Card",
+                    total_amount=grand_total_float
+                )
+                logger.debug("Receipt created successfully: %s", receipt)
+
+                # Clear the cart
+                orders.delete()
+
+                # Add transaction log
+                message = f"Purchase of {grand_total} via {payment_info}"
+                add_transaction(TransactionType.PURCHASE, message, grand_total, product_quantity_total)
+
+                # Pass receipt ID to the success page
+                return redirect('payment_success', receipt_id=receipt.id)
+            except Exception as e:
+                logger.error("Error creating receipt: %s", str(e))
+                messages.error(request, f"An error occurred while processing your payment: {str(e)}")
+                return redirect('checkout')
+
     else:
         form = PaymentInformationForm()
 
@@ -842,68 +894,110 @@ def card_payment(request):
 
 
 def cash_payment(request):
-    orders = OrderInformation.objects.all()
+    # Filter orders for the logged-in user
+    orders = OrderInformation.objects.filter(product_id__isnull=False)
+
+    # Ensure orders exist
+    if not orders.exists():
+        messages.error(request, "Your cart is empty.")
+        return redirect('checkout')
+
+    # Calculate totals
     grand_total = sum(order.product_amount * order.product_quantity for order in orders)
+    product_quantity_total = sum(order.product_quantity for order in orders)
     change_due = None
     error_message = None
 
     if request.method == "POST":
         cash_received = request.POST.get("cash_received")
+
         try:
-            cash_received = Decimal(cash_received)  # Ensure we use Decimal for precision with money
+            # Ensure cash_received is a valid Decimal
+            cash_received = Decimal(cash_received)
             if cash_received >= grand_total:
                 change_due = cash_received - grand_total
-                # Store the values in the session
-                request.session['grand_total'] = str(grand_total)
-                request.session['change_due'] = str(change_due)
-                return redirect('payment_success')
+
+                try:
+                    # Prepare order data
+                    order_data = [
+                        {
+                            "product_name": order.product_name,
+                            "product_id": order.product_id.id,
+                            "product_amount": float(order.product_amount),  # Convert to float
+                            "product_quantity": order.product_quantity,
+                            "prescription_type": order.prescription_type,
+                            "item_total": float(order.product_amount * order.product_quantity)  # Convert to float
+                        }
+                        for order in orders
+                    ]
+                    # Convert grand_total to float
+                    grand_total_float = float(grand_total)
+
+                    # Log debug information
+                    logger.debug("Order Data: %s", order_data)
+                    logger.debug("Grand Total: %s", grand_total_float)
+                    logger.debug("User: %s", request.user)
+                    logger.debug("Change Due: %s", change_due)
+
+                    # Create receipt
+                    receipt = Receipt.objects.create(
+                        order_data=order_data,
+                        user=request.user,
+                        payment_method="Cash",
+                        total_amount=grand_total_float
+                    )
+                    logger.debug("Receipt created successfully: %s", receipt)
+
+                    # Clear the cart
+                    orders.delete()
+
+                    message = f"Purchase of {grand_total} via cash"
+                    add_transaction(TransactionType.PURCHASE, message, grand_total, product_quantity_total)
+
+                    # Store payment details in the session for the success page
+                    request.session['grand_total'] = str(grand_total)
+                    request.session['change_due'] = str(change_due)
+
+                    messages.success(request, f"Please return ${change_due} to customer.")
+                    return redirect('payment_success', receipt_id=receipt.id)
+                except Exception as e:
+                    logger.error("Error creating receipt: %s", str(e))
+                    messages.error(request, f"An error occurred while saving the receipt: {str(e)}")
+                    return redirect('checkout')
             else:
                 error_message = "The amount received is less than the total amount due."
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as e:
+            logger.error("Invalid cash received input: %s", str(e))
             error_message = "Please enter a valid number for the amount received."
 
     return render(request, "users/cash-payment.html", {
         'grand_total': grand_total,
         'error_message': error_message,
-    })
-
-
-def payment_success(request):
-    grand_total = request.session.get('grand_total')  # Retrieve grand_total from the session
-    change_due = request.session.get('change_due')  # Retrieve change_due from the session
-    
-    # Convert the values back to Decimal
-    grand_total = Decimal(grand_total) if grand_total else None
-    change_due = Decimal(change_due) if change_due else None
-
-    return render(request, 'users/payment-success.html', {
-        'grand_total': grand_total,
         'change_due': change_due,
     })
 
 
-def generate_receipt(request):
-    orders = OrderInformation.objects.all()
+def payment_success(request, receipt_id):
+    receipt = get_object_or_404(Receipt, id=receipt_id, user=request.user)
 
-    order_data = []
-    grand_total = 0
+    return render(request, 'users/payment-success.html', {
+        'receipt': receipt
+    })
 
-    for order in orders:
-        item_total = order.product_amount * order.product_quantity
-        grand_total += item_total
 
-        order_data.append({
-            'product_name': order.product_name,
-            'product_id': order.product_id.id,
-            'product_amount': order.product_amount, 
-            'product_quantity': order.product_quantity,
-            'prescription_type': order.prescription_type,
-            'item_total': item_total
-        })
+def generate_receipt(request, receipt_id):
+    # Fetch the receipt by ID
+    receipt = get_object_or_404(Receipt, id=receipt_id, user=request.user)
+
+    # Extract order data and grand total from the receipt
+    order_data = receipt.order_data
+    grand_total = receipt.total_amount
 
     context = {
         'orders': order_data,
-        'grand_total': grand_total
+        'grand_total': grand_total,
+        'payment_method': receipt.payment_method,
+        'created_at': receipt.created_at,
     }
 
     return render(request, 'users/generate-receipt.html', context)

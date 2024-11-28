@@ -28,6 +28,9 @@ class PatientForm(forms.ModelForm):
     class Meta:
         model = Patient
         fields = ['name', 'date_of_birth', 'address', 'phone_number', 'email_address', 'insurance_information']
+        widgets = {
+            'date_of_birth': forms.DateInput(attrs={'type':'date'})
+        }
 
 class PrescriptionForm(forms.ModelForm):
     class Meta:
@@ -139,7 +142,8 @@ class OrderInformationForm(forms.ModelForm):
         model = OrderInformation
         fields = ['product_name', 'product_amount', 'product_quantity', 'prescription_type']
         widgets = {
-            'product_name': forms.TextInput(attrs={'readonly': 'readonly'}),  # Make the field readonly
+            'product_name': forms.TextInput(attrs={'readonly': 'readonly'}),
+            'prescription_type': forms.TextInput(attrs={'readonly': 'readonly'})  # Make the field readonly
         }
 
 

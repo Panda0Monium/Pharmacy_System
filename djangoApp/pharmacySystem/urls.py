@@ -64,8 +64,8 @@ urlpatterns = [
     path('payment/', views.payment, name='payment'),
     path('card-payment/', views.card_payment, name='card_payment'),
     path('cash-payment/', views.cash_payment, name='cash_payment'),
-    path('payment-success/', views.payment_success, name='payment_success'),
-    path('generate-receipt/', views.generate_receipt, name='generate_receipt'),
+    path('payment-success/<int:receipt_id>/', views.payment_success, name='payment_success'),
+    path('receipt/<int:receipt_id>/', views.generate_receipt, name='generate_receipt'),
     path('unlock-success/', views.unlock_success, name='unlock_success'),
     path('account-locked/', views.account_locked, name='account_locked'),
 ]
