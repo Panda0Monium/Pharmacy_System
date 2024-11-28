@@ -1,5 +1,5 @@
 {% extends "webApp/loggedin.html" %} {% block content %}
-<div>
+<div class="container">
   <div
     class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom"
   >
@@ -75,6 +75,36 @@
         <div class="card-body">
           <h5 class="card-title">Inventory</h5>
           <a href="{% url 'check_inventory' %}" class="btn">Go to Inventory</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 mt-3 pt-2">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Transaction History</h5>
+          <a href="{% url 'list_transactions' %}" class="btn"
+            >Go to Transaction History</a
+          >
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 mt-3 pt-2">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Prescription Log</h5>
+          <a href="{% url 'prescription_activity_log' %}" class="btn"
+            >Go to Prescription Log</a
+          >
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 mt-3 pt-2">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Financial Report</h5>
+          <a href="{% url 'financial_report' %}" class="btn"
+            >Go to Financial Report</a
+          >
         </div>
       </div>
     </div>

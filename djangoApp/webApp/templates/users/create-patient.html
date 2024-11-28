@@ -1,7 +1,7 @@
 {% extends "webApp/loggedin.html" %} {% load crispy_forms_tags %} 
 {% block content %}
 <div class="container">
-  <a href="{% url 'patient' %}" class="btn"> ← Back to Patient List </a>
+  <a href="{% url 'patient' %}" class="btn mb-3"> ← Back to Patient List </a>
   <h1>Add New Patient</h1>
 
   {% if messages %}
