@@ -26,7 +26,7 @@
   --text-color-secondary: #e2e9eb;
 
   /* Font */
-  --font-family-base: "Calibri", sans-serif;
+  --font-family-base: "Proxima Nova", sans-serif;
   --font-family-header: "Proxima Nova Extra Condensed", sans-serif;
   --font-family-secondary-header: "Proxima Nova", sans-serif;
   --font-size-base: 16px;
@@ -37,6 +37,13 @@
   --spacing-small: 0.5rem;
   --spacing-base: 1rem;
   --spacing-large: 2rem;
+}
+
+@font-face {
+  font-family: var(--font-family-base);
+  src: url("{% static 'fonts/Proxima-Nova.otf' %}") format("opentype");
+  font-weight: normal;
+  font-style: normal;
 }
 
 /* ================================
@@ -92,28 +99,30 @@ p {
 /* ================================
      5. Layout
   ================================= */
-  html, body {
-    height: 100%;
-  }
-  
-  .container {
-    width: 90%;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0.5rem;
-  }
-  
-  .main-content {
-    height: 100%;
-    width: 75%;
-    overflow-y: auto;
-    padding: 20px;
-  }
+html,
+body {
+  height: 100%;
+}
+
+.container {
+  width: 90%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.5rem;
+}
+
+.main-content {
+  height: 100%;
+  width: 75%;
+  overflow-y: auto;
+  padding: 20px;
+}
 /* ================================
      6. Buttons
   ================================= */
 .btn,
 a.btn {
+  font-family: var(--font-family-base);
   display: inline-block;
   padding: var(--spacing-small) var(--spacing-base);
   background-color: var(--accent-color);
@@ -226,19 +235,26 @@ a:hover {
   border-bottom: 2px solid var(--primary-color);
 }
 
+.main-content {
+  margin-left: 250px;
+  padding: 20px;
+}
+
 .dashboard-nav {
   list-style-type: none;
   margin: 0;
   padding: var(--spacing-base);
   background-color: var(--secondary-color);
   color: var(--background-color);
-  border-right: var(--primary-color) 2px solid;
-  position: relative; 
-  top: 0; 
-  bottom: 0; 
-  left: -50px;
-  width: 250px; 
-  overflow-y: auto; 
+  border-right: 2px solid var(--primary-color);
+  position: fixed;
+  top: 60px; /* Move the dashboard nav below the top navbar */
+  left: 0;
+  width: 250px;
+  height: calc(
+    100% - 60px
+  ); /* Ensures the sidebar takes the full height minus the top navbar */
+  overflow-y: auto; /* Allow scrolling if content exceeds the sidebar height */
 }
 
 .dashboard-nav a {
@@ -268,11 +284,4 @@ a:hover {
 .avatar img {
   width: 100%;
   height: 100%;
-}
-
-.home-page-style {
-  background-image: url("{% static 'images/homepage.webp' %}");
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
 }

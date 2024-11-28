@@ -15,6 +15,7 @@
                    value="{{ request.GET.end_date }}">
         </div>
         <!--Inventory filter-->
+        
         <div class="form-group form-check mr-2">
             <input type="checkbox" id="filter_inventory" name="filter_inventory"
                    class="form-check-input"
@@ -23,6 +24,8 @@
         </div>
         <button type="submit" class="btn btn-primary">Filter</button>
     </form>
+    <div class="card">
+      <div class="card-body">
     <table class="table table-striped">
       <thead>
         <tr>
@@ -45,5 +48,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
+    </div>
   </div>
 {% endblock %}
